@@ -62,7 +62,7 @@ fn cpu_name() -> String {
         .open_subkey(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0")
         .and_then(|k| k.get_value::<String, _>("ProcessorNameString"))
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "Unknown CPU".into())
+        .unwrap_or_else(|_| "未知处理器".into())
 }
 
 fn os_info() -> (String, u32) {
@@ -71,7 +71,7 @@ fn os_info() -> (String, u32) {
     let build: u32 = key.get_value::<String, _>("CurrentBuild").ok().and_then(|b| b.parse().ok()).unwrap_or(0);
     let version: String = key.get_value("DisplayVersion").unwrap_or_default();
     let name = if build >= 22000 { "Windows 11" } else { "Windows 10" };
-    (format!("{name} {version} (build {build})").replace("  ", " "), build)
+    (format!("{name} {version}（内部版本 {build}）").replace("  ", " "), build)
 }
 
 fn ram_mb() -> u64 {
@@ -174,31 +174,31 @@ pub fn rtx_series(gpu: &Gpu) -> Option<u32> {
 
 pub fn estimate(specs: &Specs, measured: Option<Measured>) -> Estimate {
     let mut notes = Vec::new();
-    let gpu = specs.gpu.clone().unwrap_or(Gpu { name: "Unknown".into(), vram_mb: 0, vendor: "Other".into() });
+    let gpu = specs.gpu.clone().unwrap_or(Gpu { name: "未知".into(), vram_mb: 0, vendor: "Other".into() });
     let series = rtx_series(&gpu);
     let x3d = specs.cpu.to_uppercase().contains("X3D");
     let avx2 = std::arch::is_x86_feature_detected!("avx2");
     let ram_ok = specs.ram_mb >= 30_000;
 
     if !avx2 {
-        notes.push("Your CPU has no AVX2. The engine needs it.".into());
+        notes.push("处理器不支持引擎所需的 AVX2 指令集。".into());
     }
     let other_card = series.is_none() && specs.gpu.is_some();
     if other_card {
-        notes.push("Not an NVIDIA RTX card: AMD FSR upscaling and FSR frame generation are used instead of DLSS. Not measured on AMD or Intel yet.".into());
+        notes.push("未检测到 NVIDIA RTX 显卡，将使用 AMD FSR 超分辨率和帧生成。目前暂无 AMD 或 Intel 显卡的实测数据。".into());
     }
     if !ram_ok {
         notes.push(format!(
-            "{} GB of RAM. 32 GB is recommended. Use a page file of 24 GB or more.",
+            "当前内存为 {} GB，建议配置 32 GB，并将分页文件设为至少 24 GB。",
             (specs.ram_mb + 512) / 1024
         ));
     }
     if gpu.vram_mb > 0 && gpu.vram_mb < 8000 {
-        notes.push("Under 8 GB of video memory. Textures will load slower.".into());
+        notes.push("显存不足 8 GB，纹理加载速度可能较慢。".into());
     }
-    notes.push("The graphics card sets the frame rate. Medium with Quality upscaling looks like the console and runs about as fast as Low.".into());
+    notes.push("帧率主要取决于显卡。中等画质配合质量模式可获得接近主机版的画面，帧率与低画质相近。".into());
     if series == Some(3) {
-        notes.push("DLSS frame generation on RTX 30 uses a community mod (experimental).".into());
+        notes.push("RTX 30 系列的 DLSS 帧生成使用实验性社区模组。".into());
     }
 
     let strong = x3d && ram_ok && series.is_some_and(|s| s >= 4) && gpu.vram_mb >= 11_000;
@@ -215,18 +215,18 @@ pub fn estimate(specs: &Specs, measured: Option<Measured>) -> Estimate {
             f if f >= 7.0 => 1,
             _ => 0,
         };
-        let label = ["Below playable", "Struggles", "Playable", "Good", "Great"][score as usize];
-        (score, label.to_string(), format!("{:.0} fps", m.median), "Measured on this PC".to_string())
+        let label = ["难以游玩", "较卡顿", "可玩", "良好", "流畅"][score as usize];
+        (score, label.to_string(), format!("{:.0} fps", m.median), "本机实测".to_string())
     } else if !avx2 || specs.gpu.is_none() {
-        (0, "Not supported".into(), "Not expected to run".into(), "Below the requirements".into())
+        (0, "不支持".into(), "预计无法运行".into(), "低于最低配置".into())
     } else if other_card {
-        (1, "Untested".into(), "Unknown".into(), "No AMD or Intel card measured yet".into())
+        (1, "未测试".into(), "未知".into(), "暂无 AMD 或 Intel 显卡的实测数据".into())
     } else if strong {
-        (4, "Great".into(), "26-30 fps".into(), "Estimate from similar PCs".into())
+        (4, "流畅".into(), "26-30 fps".into(), "根据相近配置估算".into())
     } else if weak {
-        (1, "Struggles".into(), "About 10 fps".into(), "Estimate from similar PCs".into())
+        (1, "较卡顿".into(), "约 10 fps".into(), "根据相近配置估算".into())
     } else {
-        (2, "Unmeasured".into(), "10-30 fps".into(), "Rough estimate, no similar PC measured".into())
+        (2, "未实测".into(), "10-30 fps".into(), "粗略估计，暂无相近配置的实测数据".into())
     };
     Estimate {
         score,
@@ -276,17 +276,17 @@ mod tests {
     #[test]
     fn estimates() {
         let weak = pc("NVIDIA GeForce RTX 2060 SUPER", 8000, 16, 16300);
-        assert_eq!(estimate(&weak, None).fps, "About 10 fps");
+        assert_eq!(estimate(&weak, None).fps, "约 10 fps");
         let mut strong = pc("NVIDIA GeForce RTX 4070 SUPER", 12000, 16, 32000);
         strong.cpu = "AMD Ryzen 7 7800X3D 8-Core Processor".into();
-        assert_eq!(estimate(&strong, None).label, "Great");
+        assert_eq!(estimate(&strong, None).label, "流畅");
         let m = Measured { median: 10.5, low: 3.1, high: 12.4, samples: 111, when: 0 };
         let e = estimate(&weak, Some(m));
-        assert_eq!((e.label.as_str(), e.fps.as_str()), ("Struggles", "10 fps"));
+        assert_eq!((e.label.as_str(), e.fps.as_str()), ("较卡顿", "10 fps"));
         let mut amd = pc("AMD Radeon RX 7800 XT", 16000, 16, 32000);
         amd.gpu.as_mut().unwrap().vendor = "AMD".into();
         let e = estimate(&amd, None);
-        assert_eq!((e.label.as_str(), e.dlss.as_str(), e.console.as_str()), ("Untested", "quality", "series-s"));
+        assert_eq!((e.label.as_str(), e.dlss.as_str(), e.console.as_str()), ("未测试", "quality", "series-s"));
     }
 
     #[test]

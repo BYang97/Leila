@@ -2,12 +2,12 @@ import { ArrowUpRight, Check, Cpu, Gauge, Gamepad2, ListChecks, Square } from "l
 import { motion } from "motion/react";
 import { GlowCard } from "../components/GlowCard";
 import { LaunchCard } from "../components/LaunchCard";
-import { QuickSettings } from "../components/QuickSettings";
+import { PRESET, QuickSettings } from "../components/QuickSettings";
 import { Options, Progress, Report, Status, View } from "../lib/api";
 
 const heroArt = Object.values(import.meta.glob<string>("../assets/local/hero.*", { eager: true, query: "?url", import: "default" }))[0];
 
-const UPSCALER: Record<string, string> = { off: "Native", dlaa: "DLAA", quality: "DLSS Quality", balanced: "DLSS Balanced", performance: "DLSS Performance" };
+const QUALITY: Record<string, string> = { dlaa: "原生", quality: "质量", balanced: "均衡", performance: "性能", ultraperformance: "极致性能" };
 
 const rise = (delay: number) => ({ initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay, type: "spring" as const } });
 
@@ -43,10 +43,13 @@ export function Play({
   const running = status.state === "running";
   const preparing = status.state === "preparing";
   const pct = progress && progress.total > 0 ? Math.min(100, (progress.current / progress.total) * 100) : null;
-  const preset = o.preset === "custom" ? "Custom" : o.preset.charAt(0).toUpperCase() + o.preset.slice(1);
+  const preset = PRESET[o.preset] ?? PRESET.custom;
 
+  const rtx = report?.specs.gpu?.name.toUpperCase().includes("RTX");
+  const method = o.upscaler === "fsr" || !rtx ? "FSR" : "DLSS";
+  const upscaling = o.upscaler === "off" ? "游戏内置" : `${method} ${QUALITY[o.dlss] ?? "质量"}`;
   const hint = !view.engineBundled
-    ? "This copy of Leila was built without the engine."
+    ? "此版本未包含游戏引擎。"
     : running
       ? status.message
       : preparing
@@ -54,12 +57,12 @@ export function Play({
         : status.state === "error"
           ? status.message
           : !hasBuild
-            ? "Add your build in the Library first."
+            ? "请先在游戏库添加游戏。"
             : !view.shadersReady
-              ? "Build shaders first, or press Launch and they build before the game starts."
-              : "Ready";
+              ? "可以先编译着色器，也可以点击启动，系统会在进入游戏前自动编译。"
+              : "就绪";
 
-  const label = running ? "Running" : preparing ? (pct != null ? `${pct.toFixed(0)}%` : progress?.label ?? "Getting ready") : hasBuild ? "Launch" : "Add build";
+  const label = running ? "运行中" : preparing ? (pct != null ? `${pct.toFixed(0)}%` : progress?.label ?? "准备中") : hasBuild ? "启动游戏" : "添加游戏";
 
   return (
     <div className="page home-page">
@@ -70,21 +73,21 @@ export function Play({
           <div className="home-banner-wrapper">
             <div className="home-brand-line">
               <span>
-                Welcome to <b>Leila</b>
+                欢迎使用 <b>Leila</b>
               </span>
             </div>
-            <h1 className="home-banner-title">{running ? "Playing" : preparing ? progress?.label ?? "Getting ready" : hasBuild ? "Ready to play" : "Add your build"}</h1>
+            <h1 className="home-banner-title">{running ? "游戏运行中" : preparing ? progress?.label ?? "准备中" : hasBuild ? "准备就绪" : "添加游戏"}</h1>
             {(running || preparing) && (
               <div className="home-banner-actions">
                 <button className="home-stop" onClick={onStop}>
-                  <Square size={12} fill="currentColor" /> {preparing ? "Cancel" : "Stop"}
+                  <Square size={12} fill="currentColor" /> {preparing ? "取消" : "停止游戏"}
                 </button>
               </div>
             )}
             {!running && !preparing && hasBuild && view.engineBundled && (
               <div className="home-banner-actions">
                 <button className={`home-stop home-build ${view.shadersReady ? "" : "needed"}`} onClick={onBuildShaders} disabled={view.shadersReady}>
-                  {view.shadersReady ? <Check size={14} /> : <Cpu size={14} />} {view.shadersReady ? "Shaders ready" : "Build shaders"}
+                  {view.shadersReady ? <Check size={14} /> : <Cpu size={14} />} {view.shadersReady ? "着色器已就绪" : "编译着色器"}
                 </button>
               </div>
             )}
@@ -97,7 +100,7 @@ export function Play({
           <LaunchCard
             mode={running ? "running" : preparing ? "busy" : hasBuild ? "launch" : "add"}
             percent={pct}
-            label={label.toUpperCase()}
+            label={label}
             disabled={!view.engineBundled || running || preparing}
             onClick={hasBuild ? onLaunch : onLibrary}
           />
@@ -105,9 +108,9 @@ export function Play({
       </motion.div>
 
       <motion.div className="home-strip" {...rise(0.2)}>
-        <Stat icon={<Gamepad2 size={16} />} value={hasBuild ? "Added" : "Not added"} label="Your build" sub={hasBuild ? "Change it in the Library" : "Add it in the Library"} tone={hasBuild ? "good" : "warn"} onClick={onLibrary} />
-        <Stat icon={<Gauge size={16} />} value={preset} label="Graphics" sub={`${o.console === "series-x" ? "Series X" : "Series S"} / ${UPSCALER[o.dlss] ?? o.dlss}`} onClick={onSettings} />
-        <Stat icon={<ListChecks size={16} />} value="Check" label="Prerequisites" sub="Drivers, runtime, memory and space" onClick={onPrerequisites} />
+        <Stat icon={<Gamepad2 size={16} />} value={hasBuild ? "已添加" : "未添加"} label="游戏目录" sub={hasBuild ? "前往游戏库更改" : "前往游戏库添加"} tone={hasBuild ? "good" : "warn"} onClick={onLibrary} />
+        <Stat icon={<Gauge size={16} />} value={preset} label="画质" sub={`${o.console === "series-x" ? "Series X" : "Series S"} / ${upscaling}`} onClick={onSettings} />
+        <Stat icon={<ListChecks size={16} />} value="检查" label="运行环境检查" sub="驱动、运行库、内存和磁盘空间" onClick={onPrerequisites} />
       </motion.div>
     </div>
   );

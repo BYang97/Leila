@@ -19,7 +19,7 @@ export default function App() {
   const [view, setView] = useState<View | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [screen, setScreen] = useState<Screen>("play");
-  const [status, setStatus] = useState<Status>({ state: "idle", message: "Ready" });
+  const [status, setStatus] = useState<Status>({ state: "idle", message: "就绪" });
   const [focused, setFocused] = useState(() => document.hasFocus());
   useEffect(() => {
     const on = () => setFocused(true);
@@ -79,24 +79,24 @@ export default function App() {
 
   const pickBuild = async () => {
     setBuildError("");
-    const dir = await open({ directory: true, title: "Choose the folder with the game files and the exe" });
+    const dir = await open({ directory: true, title: "选择包含游戏文件和主程序的文件夹" });
     if (typeof dir !== "string") return;
     try {
       setView(await api.setGameDir(dir));
       setAddBuild(false);
-      setNotice("Build added. You're ready to launch.");
+      setNotice("已添加游戏，可以启动了。");
     } catch (e) {
       setBuildError(String(e));
     }
   };
 
   const pickDirectory = async () => {
-    const dir = await open({ directory: true, title: "Where should Leila keep the engine, shaders and game data?" });
+    const dir = await open({ directory: true, title: "选择存放引擎、着色器和游戏数据的文件夹" });
     if (typeof dir !== "string") return;
     try {
       const v = await api.setInstallDir(dir);
       setView(v);
-      setNotice(`Leila now installs to ${v.config.installDir}`);
+      setNotice(`安装位置已改为 ${v.config.installDir}`);
     } catch (e) {
       setNotice(String(e));
     }
@@ -111,8 +111,8 @@ export default function App() {
   };
 
   const startLaunch = async () => {
-    setStatus({ state: "preparing", message: "Getting ready" });
-    setProgress({ stage: "start", label: "Getting ready", detail: "", current: 0, total: 0 });
+    setStatus({ state: "preparing", message: "准备中" });
+    setProgress({ stage: "start", label: "准备中", detail: "", current: 0, total: 0 });
     try {
       await api.launch();
     } catch (e) {
@@ -121,8 +121,8 @@ export default function App() {
   };
 
   const startBuild = async () => {
-    setStatus({ state: "preparing", message: "Building shaders" });
-    setProgress({ stage: "start", label: "Building shaders", detail: "", current: 0, total: 0 });
+    setStatus({ state: "preparing", message: "正在编译着色器" });
+    setProgress({ stage: "start", label: "正在编译着色器", detail: "", current: 0, total: 0 });
     try {
       await api.buildShaders();
     } catch (e) {
@@ -141,7 +141,7 @@ export default function App() {
 
   const applyRecommended = async () => {
     changeOptions(await api.recommended());
-    setNotice("Suggested settings applied");
+    setNotice("已应用推荐设置");
   };
 
   return (
@@ -192,7 +192,7 @@ export default function App() {
                       onChange={changeOptions}
                       onPreset={(n) => void applyPreset(n)}
                       onRecommended={() => void applyRecommended()}
-                      onPreloadAgain={() => void api.preloadAgain().then(setView).then(() => setNotice("Shaders will be preloaded on the next launch"))}
+                      onPreloadAgain={() => void api.preloadAgain().then(setView).then(() => setNotice("下次启动时将预加载着色器"))}
                       onOpen={(w) => void api.openFolder(w).catch((e) => setNotice(String(e)))}
                       onCredits={() => setCredits(true)}
                     />
@@ -203,14 +203,14 @@ export default function App() {
         </div>
 
         {addBuild && (
-          <Dialog title="Add your build" onClose={() => setAddBuild(false)}>
+          <Dialog title="添加游戏" onClose={() => setAddBuild(false)}>
             <div className="dialog-body">
-              <p>Pick the folder with game_scarlett_master.exe.</p>
-              <div className="folder-guide">{"Your game folder /   <- select this folder\n  game_scarlett_master.exe\n  the rest of the game's files"}</div>
-              <p className="muted">Leila does not include the game. Use your own copy.</p>
+              <p>请选择包含 game_scarlett_master.exe 的文件夹。</p>
+              <div className="folder-guide">{"游戏文件夹 /   ← 选择这一层\n  game_scarlett_master.exe\n  其他游戏文件"}</div>
+              <p className="muted">Leila 不含游戏文件，请使用你自己的游戏副本。</p>
               {buildError && <p className="inline-notice error">{buildError}</p>}
               <button className="primary-button" onClick={() => void pickBuild()}>
-                <FolderSearch size={15} /> Choose folder
+                <FolderSearch size={15} /> 选择文件夹
               </button>
             </div>
           </Dialog>

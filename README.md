@@ -1,3 +1,37 @@
+## Leila 简体中文版
+
+此分支基于 [tshadofr/Leila v2.1.0](https://github.com/tshadofr/Leila/tree/v2.1.0)，于 2026 年 12 月 12 日加入简体中文界面。感谢原作者 tshado 和所有上游贡献者。以下英文说明中的下载链接与校验值属于原版，中文程序需要从本分支构建，文件哈希会不同。
+
+### 使用
+
+- 中文版覆盖启动页、游戏库、快捷设置、运行环境检查、设置、备份和启动器产生的进度及错误提示。引擎、游戏内菜单、字幕和外部组件的原始报错保留原样。
+- 请先退出游戏和其他 Leila 实例。打开中文版后，已有设置可直接沿用。首次使用时选中包含 `game_scarlett_master.exe` 的目录，点击左侧卡片上的“启动游戏”。首次编译着色器和管线需要时间。
+- 中文版与同版本原版共用 `%APPDATA%\Leila\config.json` 以及原有安装目录、缓存和存档。在任一版本修改设置都会影响另一版本。切回英文时先退出中文版，再打开原版即可。
+- 本分支不提供游戏文件，也不向原作者发布的英文程序推送更新。请使用自己的游戏副本。
+
+### 从源码构建
+
+在 Windows 上准备下文 Building 一节列出的开发工具。在仓库根目录打开 PowerShell，确认当前分支为 `feat/zh-cn`。先检查引擎构建脚本，执行时它会下载上游依赖并重建引擎资源目录。
+
+```powershell
+powershell -NoProfile -File .\engine\build.ps1
+if ($LASTEXITCODE -ne 0) { throw '引擎构建失败' }
+Set-Location launcher
+npm.cmd ci
+if ($LASTEXITCODE -ne 0) { throw '前端依赖安装失败' }
+npm.cmd run release -- -- --locked
+if ($LASTEXITCODE -ne 0) { throw '启动器构建失败' }
+Copy-Item -LiteralPath .\src-tauri\target\release\leila.exe -Destination .\src-tauri\target\release\Leila-zh-CN.exe
+Get-FileHash .\src-tauri\target\release\Leila-zh-CN.exe -Algorithm SHA256
+```
+
+### 跟进上游版本
+
+本分支没有开启自动同步。先在 GitHub 的 `main` 页面使用 [Sync fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork) 同步原版，再将上游改动合入中文分支。检查新增文案、配置兼容性与引擎版本，重新构建并测试后再替换本地程序。同步源码不会更新电脑上的 EXE。
+
+---
+
+
 <p align="center">
   <img src="launcher/src-tauri/icons/icon.png" width="140" alt="Leila Winter Update">
 </p>

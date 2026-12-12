@@ -59,9 +59,9 @@ pub fn get(data: &Path) -> Vec<(String, Option<String>)> {
 }
 
 pub fn set(data: &Path, key: &str, value: &str) -> Result<(), String> {
-    let (section, values) = shown(key).ok_or("not an option the launcher sets")?;
+    let (section, values) = shown(key).ok_or("启动器不支持此选项")?;
     if !values.contains(&value) {
-        return Err(format!("{value} is not a value of {key}"));
+        return Err(format!("{value} 不是 {key} 的有效值"));
     }
     write(data, &[(section, key, value.to_owned())])
 }

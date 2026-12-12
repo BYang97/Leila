@@ -6,29 +6,29 @@ import { SharePanel } from "../components/SharePanel";
 import { api, Graphics, Options, Report, View } from "../lib/api";
 
 const TABS = [
-  { id: "pc", name: "Your PC", icon: Cpu },
-  { id: "display", name: "Display", icon: Monitor },
-  { id: "world", name: "World", icon: Mountain },
-  { id: "light", name: "Light and shadows", icon: SunMedium },
-  { id: "effects", name: "Effects", icon: Wand2 },
-  { id: "engine", name: "Engine", icon: Wrench },
-  { id: "share", name: "Share and back up", icon: ArrowLeftRight },
-  { id: "about", name: "About Leila", icon: Info },
+  { id: "pc", name: "我的电脑", icon: Cpu },
+  { id: "display", name: "显示", icon: Monitor },
+  { id: "world", name: "场景细节", icon: Mountain },
+  { id: "light", name: "光照与阴影", icon: SunMedium },
+  { id: "effects", name: "特效", icon: Wand2 },
+  { id: "engine", name: "引擎", icon: Wrench },
+  { id: "share", name: "分享与备份", icon: ArrowLeftRight },
+  { id: "about", name: "关于 Leila", icon: Info },
 ];
 
 const PRESETS = [
-  { id: "max", title: "Lowest", detail: "Everything at its lowest for the most frames. Experimental: some things look rough." },
-  { id: "low", title: "Low", detail: "Shorter draw distance, fewer effects. For older PCs." },
-  { id: "medium", title: "Medium", detail: "Leila's pick: the game as it looks on console, with high frame rates." },
-  { id: "high", title: "High", detail: "Full detail distance, more grass, sharper textures, longer shadows." },
+  { id: "max", title: "极低", detail: "所有选项调至最低，优先提高帧率。实验性预设，部分画面可能较粗糙。" },
+  { id: "low", title: "低", detail: "缩短绘制距离并减少特效，适合配置较低的电脑。" },
+  { id: "medium", title: "中等", detail: "Leila 推荐，在保留主机版画面风格的同时兼顾帧率。" },
+  { id: "high", title: "高", detail: "完整细节距离，植被更密、纹理更清晰、阴影更远。" },
 ];
 
 const QUALITY = [
-  { value: "dlaa", label: "Native", scale: 1 },
-  { value: "quality", label: "Quality", scale: 0.667 },
-  { value: "balanced", label: "Balanced", scale: 0.58 },
-  { value: "performance", label: "Performance", scale: 0.5 },
-  { value: "ultraperformance", label: "Ultra Performance", scale: 0.333 },
+  { value: "dlaa", label: "原生", scale: 1 },
+  { value: "quality", label: "质量", scale: 0.667 },
+  { value: "balanced", label: "均衡", scale: 0.58 },
+  { value: "performance", label: "性能", scale: 0.5 },
+  { value: "ultraperformance", label: "极致性能", scale: 0.333 },
 ];
 
 const OUTPUT: Record<string, [number, number]> = { "1080": [1920, 1080], "1080to1440": [2560, 1440], "1440": [2560, 1440], "4k": [3840, 2160] };
@@ -36,7 +36,7 @@ const OUTPUT: Record<string, [number, number]> = { "1080": [1920, 1080], "1080to
 function renderSize(resolution: string, quality: string): string {
   const [w, h] = OUTPUT[resolution] ?? OUTPUT["1080"];
   const s = QUALITY.find((q) => q.value === quality)?.scale ?? 0.667;
-  return s >= 1 ? `Renders at ${w}x${h}, the full output size.` : `Renders at ${Math.round(w * s)}x${Math.round(h * s)}, shown at ${w}x${h}.`;
+  return s >= 1 ? `以原生分辨率 ${w} × ${h} 渲染。` : `以 ${Math.round(w * s)} × ${Math.round(h * s)} 渲染，输出至 ${w} × ${h}。`;
 }
 
 function Card({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
@@ -72,12 +72,12 @@ function GameOptions() {
   };
   return (
     <>
-      <Row title="NVIDIA Reflex" hint="Lower input delay on NVIDIA cards. Boost also keeps the card at full clock. Also in the game's F1 menu.">
-        <Choice value={values.reflex || "on"} onChange={(v) => put("reflex", v)} options={[{ value: "off", label: "Off" }, { value: "on", label: "On" }, { value: "boost", label: "Boost" }]} />
+      <Row title="NVIDIA Reflex" hint="降低 NVIDIA 显卡的输入延迟。增强模式会让显卡维持高频运行。也可在游戏内按 F1 设置。">
+        <Choice value={values.reflex || "on"} onChange={(v) => put("reflex", v)} options={[{ value: "off", label: "关" }, { value: "on", label: "开" }, { value: "boost", label: "增强" }]} />
       </Row>
       <Toggle
-        title="First-person view"
-        hint="See from the character's eyes, on foot and driving. F7 switches it in the game too."
+        title="第一人称视角"
+        hint="步行和驾驶时使用角色视角，也可在游戏内按 F7 切换。"
         checked={values.first_person === "on"}
         onChange={(v) => put("first_person", v ? "on" : "off")}
       />
@@ -154,7 +154,7 @@ export function Settings({
   return (
     <div className="page settings-page">
       <div className="settings-layout">
-        <nav className="settings-nav" aria-label="Settings sections">
+        <nav className="settings-nav" aria-label="设置分类">
           {TABS.map((t) => (
             <button key={t.id} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
               <t.icon size={16} />
@@ -168,20 +168,20 @@ export function Settings({
             <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.18 }}>
 
               {!view.settingsFound && tab !== "pc" && tab !== "about" && (
-                <p className="inline-notice">Your settings are applied after the game's first start.</p>
+                <p className="inline-notice">首次启动游戏后，设置将生效。</p>
               )}
 
               {tab === "pc" && (
                 <>
                   <div className="spec-grid" style={{ marginBottom: 15 }}>
-                    <Spec icon={<Cpu size={17} />} label="PROCESSOR" value={report ? `${report.specs.cpu}` : "Reading..."} sub={report ? `${report.specs.threads} threads` : ""} />
-                    <Spec icon={<Monitor size={17} />} label="GRAPHICS" value={gpu ? gpu.name : report ? "Not found" : "Reading..."} sub={gpu ? `${Math.round(gpu.vramMb / 1024)} GB video memory` : ""} />
-                    <Spec icon={<MemoryStick size={17} />} label="MEMORY" value={report ? `${Math.round(report.specs.ramMb / 1024)} GB` : "Reading..."} sub="System RAM" />
-                    <Spec icon={<Gauge size={17} />} label="SYSTEM" value={report ? report.specs.os : "Reading..."} sub="Windows" />
+                    <Spec icon={<Cpu size={17} />} label="处理器" value={report ? `${report.specs.cpu}` : "读取中…"} sub={report ? `${report.specs.threads} 个线程` : ""} />
+                    <Spec icon={<Monitor size={17} />} label="显卡" value={gpu ? gpu.name : report ? "未检测到" : "读取中…"} sub={gpu ? `${Math.round(gpu.vramMb / 1024)} GB 显存` : ""} />
+                    <Spec icon={<MemoryStick size={17} />} label="内存" value={report ? `${Math.round(report.specs.ramMb / 1024)} GB` : "读取中…"} sub="系统内存" />
+                    <Spec icon={<Gauge size={17} />} label="操作系统" value={report ? report.specs.os : "读取中…"} sub="Windows" />
                   </div>
                   {e && (
                     <>
-                      <Card title="Performance" description={e.basis}>
+                      <Card title="性能" description={e.basis}>
                         <div className="perf">
                           <div className="perf-head">
                             <strong>{e.fps}</strong>
@@ -202,20 +202,20 @@ export function Settings({
                           </div>
                           {e.measured ? (
                             <p className="perf-sub">
-                              Last run: usually {e.measured.low.toFixed(0)} to {e.measured.high.toFixed(0)} fps.
+                              上次运行通常为 {e.measured.low.toFixed(0)} 至 {e.measured.high.toFixed(0)} 帧/秒。
                             </p>
                           ) : (
-                            <p className="perf-sub">Play once to see your real frame rate here.</p>
+                            <p className="perf-sub">运行一次游戏后，这里会显示实测帧率。</p>
                           )}
                         </div>
                         <button className="primary-button" onClick={onRecommended}>
-                          <Sparkles size={15} /> Use suggested settings
+                          <Sparkles size={15} /> 应用推荐设置
                         </button>
                         <span className="perf-suggest">
-                          {e.preset} graphics, {e.console === "series-x" ? "Series X" : "Series S"} profile, {`${rtx ? "DLSS" : "FSR"} ${QUALITY.find((q) => q.value === e.dlss)?.label ?? "Quality"}`}
+                          {PRESETS.find((p) => p.id === e.preset)?.title ?? "自定义"}画质，{e.console === "series-x" ? "Series X" : "Series S"} 配置，{`${rtx ? "DLSS" : "FSR"} ${QUALITY.find((q) => q.value === e.dlss)?.label ?? "质量"}`}
                         </span>
                       </Card>
-                      <Card title="Notes">
+                      <Card title="注意事项">
                         <ul className="perf-notes">
                           {e.notes.map((n) => (
                             <li key={n}>{n}</li>
@@ -229,7 +229,7 @@ export function Settings({
 
               {tab === "display" && (
                 <>
-                  <Card title="Graphics preset">
+                  <Card title="画质预设">
                     <div className="quality-grid">
                       {PRESETS.map((p) => (
                         <button key={p.id} aria-pressed={o.preset === p.id} onClick={() => onPreset(p.id)}>
@@ -240,69 +240,69 @@ export function Settings({
                       ))}
                     </div>
                   </Card>
-                  <Card title="Resolution and upscaling">
-                    <Row title="Console profile" hint="Series S is faster. Series X is sharper.">
+                  <Card title="分辨率与超分辨率">
+                    <Row title="主机配置" hint="Series S 帧率更高，Series X 画面更清晰。">
                       <Choice value={o.console} onChange={(v) => set({ console: v })} options={[{ value: "series-s", label: "Series S" }, { value: "series-x", label: "Series X" }]} />
                     </Row>
-                    <Row title="Output resolution">
+                    <Row title="输出分辨率">
                       <Choice
                         value={o.resolution}
                         onChange={(v) => set({ resolution: v })}
                         options={[
                           { value: "1080", label: "1080p" },
-                          { value: "1080to1440", label: "1080p to 1440p" },
+                          { value: "1080to1440", label: "1080p 转 1440p" },
                           { value: "1440", label: "1440p" },
                           { value: "4k", label: "4K" },
                         ]}
                       />
                     </Row>
                     <Row
-                      title="Upscaler"
+                      title="超分辨率技术"
                       hint={
                         rtx
-                          ? "The game renders smaller and the upscaler sharpens it to your screen: more frames, little loss. Auto uses DLSS on this card."
-                          : "The game renders smaller and the upscaler sharpens it to your screen: more frames, little loss. DLSS needs an NVIDIA RTX card, so Auto uses AMD FSR."
+                          ? "先以较低分辨率渲染，再放大并锐化，兼顾帧率与画质。此显卡在自动模式下使用 DLSS。"
+                          : "先以较低分辨率渲染，再放大并锐化，兼顾帧率与画质。DLSS 需要 NVIDIA RTX 显卡，此处自动使用 AMD FSR。"
                       }
                     >
                       <Choice
                         value={up}
                         onChange={(v) => set({ upscaler: v, frameGen: v === "off" ? "off" : o.frameGen })}
                         options={[
-                          { value: "auto", label: "Auto" },
+                          { value: "auto", label: "自动" },
                           { value: "dlss", label: "DLSS", disabled: !rtx },
                           { value: "fsr", label: "FSR" },
-                          { value: "off", label: "Game's own" },
+                          { value: "off", label: "游戏内置" },
                         ]}
                       />
                     </Row>
                     {up !== "off" && (
-                      <Row title="Upscaling quality" hint={`${renderSize(o.resolution, quality)} Lower means more frames and a softer picture.`}>
+                      <Row title="超分辨率质量" hint={`${renderSize(o.resolution, quality)}质量越低，帧率越高，画面也越柔和。`}>
                         <Choice value={quality} onChange={(v) => set({ dlss: v })} options={QUALITY.map((q) => ({ value: q.value, label: q.label }))} />
                       </Row>
                     )}
                     {usesDlss && (
-                      <Row title="DLSS look" hint="Newest is NVIDIA's sharpest model. Classic is the older one: a little softer, lighter on RTX 20 and 30 cards.">
-                        <Choice value={o.dlssModel === "classic" ? "classic" : "newest"} onChange={(v) => set({ dlssModel: v })} options={[{ value: "newest", label: "Newest" }, { value: "classic", label: "Classic" }]} />
+                      <Row title="DLSS 模型" hint="新版模型更清晰。经典模型的画面稍柔和，在 RTX 20 和 30 系列显卡上负载更低。">
+                        <Choice value={o.dlssModel === "classic" ? "classic" : "newest"} onChange={(v) => set({ dlssModel: v })} options={[{ value: "newest", label: "新版" }, { value: "classic", label: "经典" }]} />
                       </Row>
                     )}
                     {!usesDlss && up !== "off" && (
-                      <Row title="FSR sharpness" hint="How much FSR sharpens. Higher is crisper; too high shows halos on edges.">
+                      <Row title="FSR 锐度" hint="数值越高，画面越锐利。过高可能导致物体边缘出现光晕。">
                         <Range value={g.fsrSharpness} min={0} max={1} step={0.05} onChange={(v) => setG({ fsrSharpness: v })} format={(v) => v.toFixed(2)} />
                       </Row>
                     )}
                   </Card>
-                  <Card title="Frames">
+                  <Card title="帧率与流畅度">
                     <Row
-                      title="Frame generation"
+                      title="帧生成"
                       hint={
-                        "Adds a made-up frame between real ones: smoother motion on screen, but the game still reacts at its real frame rate. Needs an upscaler on. " +
+                        "在真实帧之间插入生成帧，让画面更流畅。操作响应仍取决于真实帧率。需要先开启超分辨率。 " +
                         (!rtx
-                          ? "This card uses AMD FSR frame generation, 2x."
+                          ? "此显卡使用 AMD FSR 2 倍帧生成。"
                           : rtx30
-                          ? "On an RTX 30, DLSS uses a community mod Leila sets up for you (experimental)."
+                          ? "RTX 30 系列使用 DLSS 帧生成时，Leila 会自动配置实验性社区模组。"
                           : rtx40
-                          ? "DLSS or FSR, 2x."
-                          : "DLSS frame generation needs an RTX 30 or newer; FSR works here.")
+                          ? "支持 DLSS 或 FSR 2 倍帧生成。"
+                          : "DLSS 帧生成需要 RTX 30 系列或更新的显卡。当前可使用 FSR。")
                       }
                     >
                       <Choice
@@ -310,58 +310,58 @@ export function Settings({
                         disabled={up === "off"}
                         onChange={(v) => set({ frameGen: v })}
                         options={[
-                          { value: "off", label: "Off" },
+                          { value: "off", label: "关" },
                           { value: "dlss", label: "DLSS", disabled: !rtx || !(rtx40 || rtx30) },
                           { value: "fsr", label: "FSR" },
                         ]}
                       />
                     </Row>
                     {o.frameGen === "dlss" && (
-                      <Row title="Generated frames" hint="3x and 4x need an RTX 50.">
+                      <Row title="帧生成倍数" hint="3 倍和 4 倍需要 RTX 50 系列显卡。">
                         <Choice value={o.frameGenX} onChange={(v) => set({ frameGenX: v })} options={[{ value: 2, label: "2x" }, { value: 3, label: "3x", disabled: !rtx50 }, { value: 4, label: "4x", disabled: !rtx50 }]} />
                       </Row>
                     )}
                     {o.frameGen === "dlss" && (rtx40 || rtx50) && (
                       <Row
-                        title="Frame pacing"
-                        hint="Who shows the made-up frames. NVIDIA Streamline is the one to use: it shows every generated frame evenly. Leila's own is only for testing; with it the counter can say 50 fps while it feels like 25."
+                        title="帧间隔控制"
+                        hint="推荐 NVIDIA Streamline，可均匀显示生成帧。Leila 内置方案仅供测试，显示 50 帧时可能只有 25 帧的流畅度。"
                       >
                         <Choice
                           value={o.framePacing === "leila" ? "leila" : "streamline"}
                           onChange={(v) => set({ framePacing: v })}
                           options={[
-                            { value: "streamline", label: "NVIDIA Streamline (recommended)" },
-                            { value: "leila", label: "Leila's own" },
+                            { value: "streamline", label: "NVIDIA Streamline（推荐）" },
+                            { value: "leila", label: "Leila 内置" },
                           ]}
                         />
                       </Row>
                     )}
-                    <Row title="Frame rate" hint="Unlocked runs as fast as your PC can. Steady 30 holds 30 for evenly spaced frames, smoother on PCs that swing above and below it.">
-                      <Choice value={o.fpsCap === 30 ? 30 : 0} onChange={(v) => set({ fpsCap: v })} options={[{ value: 30, label: "Steady 30" }, { value: 0, label: "Unlocked" }]} />
+                    <Row title="帧率限制" hint="不限制时尽可能提高帧率。如果帧率常在 30 上下波动，锁定 30 帧可让画面更平稳。">
+                      <Choice value={o.fpsCap === 30 ? 30 : 0} onChange={(v) => set({ fpsCap: v })} options={[{ value: 30, label: "锁定 30 帧" }, { value: 0, label: "不限制" }]} />
                     </Row>
                   </Card>
-                  <Card title="Picture">
-                    <Row title="Brightness" hint="The game's gamma. 15 is the game's default.">
+                  <Card title="画面">
+                    <Row title="亮度" hint="调整游戏伽马值，默认为 15。">
                       <Range value={g.gamma} min={0} max={30} step={1} onChange={(v) => setG({ gamma: v })} />
                     </Row>
                   </Card>
-                  <Card title="Window and controls">
-                    <Toggle title="Fullscreen" hint="Borderless, over the whole screen." checked={o.fullscreen} onChange={(v) => set({ fullscreen: v })} />
+                  <Card title="窗口与操作">
+                    <Toggle title="全屏" hint="使用无边框全屏模式。" checked={o.fullscreen} onChange={(v) => set({ fullscreen: v })} />
                     <Toggle
                       title="HDR"
-                      hint="For HDR screens. Turn on Windows HDR first (Win + Alt + B), then the game shows its HDR options in Display settings."
+                      hint="适用于 HDR 屏幕。先按 Win + Alt + B 开启 Windows HDR，再到游戏显示设置中调整 HDR。"
                       checked={o.hdr}
                       onChange={(v) => set({ hdr: v })}
                     />
                     <Toggle
-                      title="Mouse and keyboard"
-                      hint="Play without a controller. The mouse stays in the window. Change keys in the game with F1, Key bindings."
+                      title="鼠标和键盘"
+                      hint="无需手柄即可游玩，鼠标会限制在窗口内。按 F1 在按键绑定中修改键位。"
                       checked={o.mouseKeyboard}
                       onChange={(v) => set({ mouseKeyboard: v })}
                     />
                     <Toggle
-                      title="English keyboard"
-                      hint="Switches to the US English layout while the game is open, if Windows has it."
+                      title="美式键盘布局"
+                      hint="如系统已安装美式英语键盘，游戏运行时会自动切换到该布局。"
                       checked={o.englishKeyboard}
                       onChange={(v) => set({ englishKeyboard: v })}
                     />
@@ -371,77 +371,77 @@ export function Settings({
               )}
 
               {tab === "world" && (
-                <Card title="World detail">
-                  <Row title="Detail distance" hint="How far out buildings, cars and props keep their full detail. The biggest effect on frame rate.">
+                <Card title="场景细节">
+                  <Row title="细节距离" hint="决定建筑、车辆和场景物件保留完整细节的距离。此项对帧率影响最大。">
                     <Range value={g.detailDistance} min={0.3} max={1.2} step={0.05} onChange={(v) => setG({ detailDistance: v })} format={pct} />
                   </Row>
-                  <Row title="Grass" hint="How much grass and ground plants are drawn, mostly outside the city.">
+                  <Row title="草地密度" hint="决定草和地表植被的绘制数量，主要影响郊外场景。">
                     <Range value={g.grass} min={0} max={1} step={0.05} onChange={(v) => setG({ grass: v })} format={pct} />
                   </Row>
-                  <Row title="Small object culling" hint="Leaves out small objects in the distance. Higher hides more of them for more frames.">
+                  <Row title="小物件剔除" hint="隐藏远处的小物件。数值越高，隐藏越多，帧率越高。">
                     <Range value={g.smallObjects} min={0.5} max={3} step={0.1} onChange={(v) => setG({ smallObjects: v })} format={(v) => v.toFixed(1)} />
                   </Row>
-                  <Row title="Decorations" hint="The resolution of decals and surface decorations. Full is the sharpest.">
-                    <Choice value={g.decorations} onChange={(v) => setG({ decorations: v })} options={[{ value: 0, label: "Full" }, { value: 1, label: "Half" }, { value: 2, label: "Quarter" }, { value: 3, label: "Eighth" }]} />
+                  <Row title="表面装饰" hint="调整贴花和表面装饰的分辨率。全分辨率最清晰。">
+                    <Choice value={g.decorations} onChange={(v) => setG({ decorations: v })} options={[{ value: 0, label: "完整" }, { value: 1, label: "1/2" }, { value: 2, label: "1/4" }, { value: 3, label: "1/8" }]} />
                   </Row>
-                  <Row title="Texture sharpness" hint="How crisp surfaces stay at an angle and in the distance. Sharper uses a little more video memory.">
+                  <Row title="纹理锐度" hint="影响远处或斜视时的表面清晰度。提高锐度会略微增加显存占用。">
                     <Choice
                       value={g.textureSharpness}
                       onChange={(v) => setG({ textureSharpness: v })}
                       options={[
-                        { value: 0, label: "Normal" },
-                        { value: -0.5, label: "Sharp" },
-                        { value: -1, label: "Sharper" },
-                        { value: -1.5, label: "Max" },
+                        { value: 0, label: "标准" },
+                        { value: -0.5, label: "清晰" },
+                        { value: -1, label: "更清晰" },
+                        { value: -1.5, label: "最高" },
                       ]}
                     />
                   </Row>
-                  <Row title="Texture detail" hint="The resolution of textures. Full is the console's. Lower only if the game runs out of video memory (stutter, blurry spots that stay).">
-                    <Choice value={o.textureDetail} onChange={(v) => set({ textureDetail: v })} options={[{ value: 0, label: "Full" }, { value: 1, label: "High" }, { value: 2, label: "Medium" }]} />
+                  <Row title="纹理细节" hint="完整分辨率与主机版一致。仅在显存不足导致卡顿或局部持续模糊时调低。">
+                    <Choice value={o.textureDetail} onChange={(v) => set({ textureDetail: v })} options={[{ value: 0, label: "完整" }, { value: 1, label: "高" }, { value: 2, label: "中等" }]} />
                   </Row>
-                  <Toggle title="Tree tessellation" hint="Rounder, more detailed trees up close." checked={g.treeTessellation} onChange={(v) => setG({ treeTessellation: v })} />
-                  <Toggle title="Damage models" hint="Dents, broken glass and torn parts on cars and objects." checked={g.damageModels} onChange={(v) => setG({ damageModels: v })} />
+                  <Toggle title="树木曲面细分" hint="让近处的树木更圆润，细节更丰富。" checked={g.treeTessellation} onChange={(v) => setG({ treeTessellation: v })} />
+                  <Toggle title="破损模型" hint="显示车辆和物体的凹痕、碎玻璃及破损部件。" checked={g.damageModels} onChange={(v) => setG({ damageModels: v })} />
                 </Card>
               )}
 
               {tab === "light" && (
                 <>
-                  <Card title="Light">
+                  <Card title="光照">
                     <Toggle
-                      title="Ray-traced shadows"
-                      hint="The game's own ray-traced shadows from moving things, as on console. Off is faster and less accurate."
+                      title="光线追踪阴影"
+                      hint="使用主机版的动态物体光追阴影。关闭可提升帧率，但阴影精度会降低。"
                       checked={o.rtShadows}
                       onChange={(v) => set({ rtShadows: v })}
                     />
-                    <Row title="Ambient occlusion samples" hint="Soft contact shadows in corners and under objects. More samples are smoother and cost more.">
+                    <Row title="环境光遮蔽采样数" hint="为角落和物体下方添加柔和的接触阴影。采样越多，过渡越平滑，性能开销越大。">
                       <Choice value={g.ambientOcclusion} onChange={(v) => setG({ ambientOcclusion: v })} options={[1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }))} />
                     </Row>
                   </Card>
-                  <Card title="Shadows">
-                    <Toggle title="Long shadows" hint="Shadows reach farther into the distance, at sunrise and sunset most of all." checked={g.longShadows} onChange={(v) => setG({ longShadows: v })} />
-                    <Toggle title="Particle shadows" hint="Smoke, dust and fire cast shadows." checked={g.particleShadows} onChange={(v) => setG({ particleShadows: v })} />
-                    <Toggle title="Tinted shadows" hint="Shadows of see-through surfaces, like coloured glass, take their colour." checked={g.tintedShadows} onChange={(v) => setG({ tintedShadows: v })} />
+                  <Card title="阴影">
+                    <Toggle title="远距离阴影" hint="让阴影延伸得更远，日出和日落时尤其明显。" checked={g.longShadows} onChange={(v) => setG({ longShadows: v })} />
+                    <Toggle title="粒子阴影" hint="让烟雾、灰尘和火焰投射阴影。" checked={g.particleShadows} onChange={(v) => setG({ particleShadows: v })} />
+                    <Toggle title="彩色阴影" hint="让彩色玻璃等半透明物体的阴影带有相应颜色。" checked={g.tintedShadows} onChange={(v) => setG({ tintedShadows: v })} />
                   </Card>
-                  <Card title="Reflections">
-                    <Row title="Water reflections" hint="How much of the world shows in water. High is the clearest and costs the most near the sea.">
-                      <Choice value={g.waterReflections} onChange={(v) => setG({ waterReflections: v })} options={[{ value: "lowest", label: "Lowest" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }]} />
+                  <Card title="反射">
+                    <Row title="水面反射" hint="控制水中可见的场景细节。高画质最清晰，在海边的性能开销也最大。">
+                      <Choice value={g.waterReflections} onChange={(v) => setG({ waterReflections: v })} options={[{ value: "lowest", label: "极低" }, { value: "low", label: "低" }, { value: "medium", label: "中等" }, { value: "high", label: "高" }]} />
                     </Row>
-                    <Toggle title="Water screen reflections" hint="Water also reflects what is on screen: cars, people, lights." checked={g.screenReflections} onChange={(v) => setG({ screenReflections: v })} />
+                    <Toggle title="水面屏幕空间反射" hint="让水面同时反射屏幕内的车辆、人物和灯光。" checked={g.screenReflections} onChange={(v) => setG({ screenReflections: v })} />
                   </Card>
                 </>
               )}
 
               {tab === "effects" && (
-                <Card title="Post processing">
-                  <Toggle title="Motion blur" hint="Blurs fast movement. Some like it at low frame rates; off is crisper." checked={g.motionBlur} onChange={(v) => setG({ motionBlur: v })} />
+                <Card title="后期处理">
+                  <Toggle title="动态模糊" hint="为高速运动添加模糊效果。低帧率时可缓和跳动感，关闭后画面更清晰。" checked={g.motionBlur} onChange={(v) => setG({ motionBlur: v })} />
                   {g.motionBlur && (
-                    <Row title="Motion blur strength">
+                    <Row title="动态模糊强度">
                       <Range value={g.motionBlurStrength} min={0.2} max={1.5} step={0.1} onChange={(v) => setG({ motionBlurStrength: v })} format={(v) => v.toFixed(1)} />
                     </Row>
                   )}
-                  <Toggle title="Sharpening" hint="The game's own sharpening on the final picture." checked={g.sharpen} onChange={(v) => setG({ sharpen: v })} />
+                  <Toggle title="锐化" hint="对最终画面应用游戏内置锐化。" checked={g.sharpen} onChange={(v) => setG({ sharpen: v })} />
                   {g.sharpen && (
-                    <Row title="Sharpening strength">
+                    <Row title="锐化强度">
                       <Range value={g.sharpenStrength} min={0.1} max={2} step={0.1} onChange={(v) => setG({ sharpenStrength: v })} format={(v) => v.toFixed(1)} />
                     </Row>
                   )}
@@ -450,26 +450,26 @@ export function Settings({
 
               {tab === "engine" && (
                 <>
-                  <Card title="Stability">
-                    <Toggle title="Don't close on slow loads" hint="Recommended on slower PCs." checked={o.watchdogOff} onChange={(v) => set({ watchdogOff: v })} />
+                  <Card title="稳定性">
+                    <Toggle title="加载缓慢时保持游戏运行" hint="建议配置较低的电脑开启。" checked={o.watchdogOff} onChange={(v) => set({ watchdogOff: v })} />
                   </Card>
-                  <Card title="Mod menu">
-                    <Toggle title="Leila mod menu" hint="F4 in the game opens it. Off: nothing of it is in the game." checked={o.modMenu} onChange={(v) => set({ modMenu: v })} />
+                  <Card title="模组菜单">
+                    <Toggle title="Leila 模组菜单" hint="在游戏内按 F4 打开。关闭此选项后不会加载模组菜单。" checked={o.modMenu} onChange={(v) => set({ modMenu: v })} />
                   </Card>
-                  <Card title="Shaders and files">
+                  <Card title="着色器与文件">
                     <button className="settings-link" onClick={onPreloadAgain}>
-                      Rebuild shaders <RefreshCw size={15} />
+                      重新编译着色器 <RefreshCw size={15} />
                     </button>
                     <button className="settings-link" onClick={() => onOpen("install")}>
-                      Open install folder <FolderOpen size={15} />
+                      打开安装目录 <FolderOpen size={15} />
                     </button>
                     <button className="settings-link" onClick={() => onOpen("logs")}>
-                      Open logs <FolderOpen size={15} />
+                      打开日志目录 <FolderOpen size={15} />
                     </button>
                   </Card>
-                  <Card title="Version">
-                    <Row title="Engine">
-                      <strong>{view.engineVersion ?? "none"}</strong>
+                  <Card title="版本">
+                    <Row title="引擎">
+                      <strong>{view.engineVersion ?? "无"}</strong>
                     </Row>
                   </Card>
                 </>
@@ -482,20 +482,20 @@ export function Settings({
                   <div className="about-brand panel">
                     <img src={logo} alt="Leila" className="brand-icon" />
                     <h3>
-                      Your build.
+                      你的游戏。
                       <br />
-                      <span className="sunset">Your PC.</span>
+                      <span className="sunset">你的电脑。</span>
                     </h3>
-                    <p>Made by tshado.</p>
-                    <span className="pill">LEILA 0.1</span>
+                    <p>原作者 tshado。</p>
+                    <span className="pill">Leila {view.appVersion} · 简体中文版</span>
                   </div>
-                  <Card title="Credits">
+                  <Card title="制作人员">
                     <button className="settings-link" onClick={onCredits}>
-                      See the credits <Info size={15} />
+                      查看制作人员 <Info size={15} />
                     </button>
                   </Card>
                   <p className="muted about-fineprint">
-                    Leila does not provide the game or any of its files. Rockstar Games and Take-Two Interactive are the registered owners of Grand Theft Auto and all related marks. Leila is not affiliated with, endorsed by or connected to them.
+                    Leila 不提供游戏及其文件。Grand Theft Auto 及相关商标归 Rockstar Games 和 Take-Two Interactive 所有。Leila 与上述公司无关联，也未获得其认可或支持。
                   </p>
                 </>
               )}

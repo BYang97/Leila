@@ -4,15 +4,15 @@ import { motion } from "motion/react";
 export type Screen = "play" | "library" | "settings";
 
 const tabs = [
-  { id: "play", label: "Play", icon: Gamepad2 },
-  { id: "library", label: "Library", icon: Library },
-  { id: "settings", label: "Settings", icon: Settings2 },
+  { id: "play", label: "启动", icon: Gamepad2 },
+  { id: "library", label: "游戏库", icon: Library },
+  { id: "settings", label: "设置", icon: Settings2 },
 ] as const;
 
 export function SideRail({ screen, navigate, version }: { screen: Screen; navigate: (s: Screen) => void; version?: string }) {
   return (
     <aside className="launcher-rail">
-      <nav className="nav-capsule festive" aria-label="Main navigation">
+      <nav className="nav-capsule festive" aria-label="主导航">
         <SantaHat />
         <SnowCap />
         <span className="capsule-lights" aria-hidden="true">

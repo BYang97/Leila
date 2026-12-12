@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api, Check, Progress } from "../lib/api";
 import { Dialog } from "./Dialog";
 
-const FIX: Record<string, string> = { vcredist: "Install", dlss: "Download", engine: "Unpack", pagefile: "Open settings", driver: "Get driver" };
+const FIX: Record<string, string> = { vcredist: "安装", dlss: "下载", engine: "解压", pagefile: "打开设置", driver: "获取驱动" };
 
 export function Prerequisites({ onClose, progress }: { onClose: () => void; progress: Progress | null }) {
   const [checks, setChecks] = useState<Check[] | null>(null);
@@ -32,13 +32,13 @@ export function Prerequisites({ onClose, progress }: { onClose: () => void; prog
   const pct = live && live.total > 0 ? (live.current / live.total) * 100 : null;
 
   return (
-    <Dialog title="Prerequisites" onClose={() => !fixing && onClose()}>
+    <Dialog title="运行环境检查" onClose={() => !fixing && onClose()}>
       <div className="dialog-body">
-        <p>Anything in red must be fixed before you play.</p>
+        <p>请在启动游戏前解决所有标红的问题。</p>
         {error && <p className="inline-notice error">{error}</p>}
         {!checks ? (
           <p className="verify-progress muted" style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <Loader2 size={15} className="animate-spin" /> Checking this PC...
+            <Loader2 size={15} className="animate-spin" /> 正在检查电脑…
           </p>
         ) : (
           <div className="check-list">
@@ -52,7 +52,7 @@ export function Prerequisites({ onClose, progress }: { onClose: () => void; prog
                 {c.fix && (
                   <button className="secondary-button" disabled={fixing != null} onClick={() => void fix(c.fix!)}>
                     {fixing === c.fix ? <Loader2 size={14} className="animate-spin" /> : <Wrench size={14} />}
-                    {FIX[c.fix] ?? "Fix"}
+                    {FIX[c.fix] ?? "修复"}
                   </button>
                 )}
               </div>
@@ -71,7 +71,7 @@ export function Prerequisites({ onClose, progress }: { onClose: () => void; prog
           </div>
         )}
         <button className="secondary-button" disabled={fixing != null} onClick={load}>
-          <RefreshCw size={14} /> Check again
+          <RefreshCw size={14} /> 重新检查
         </button>
       </div>
     </Dialog>

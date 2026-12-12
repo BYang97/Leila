@@ -50,7 +50,7 @@ pub fn ready(install: &Path) -> bool {
 
 pub fn unpack(install: &Path) -> Result<bool, String> {
     if !bundled() {
-        return Err("This build of Leila has no engine inside it.".into());
+        return Err("此版本未包含游戏引擎。".into());
     }
     let root = dir(install);
     const GAME_ICON: &[u8] = include_bytes!("../icons/game.ico");
@@ -75,7 +75,7 @@ pub fn unpack(install: &Path) -> Result<bool, String> {
         if let Some(parent) = to.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        std::fs::write(&to, bytes).map_err(|e| format!("could not write {}: {e}", to.display()))?;
+        std::fs::write(&to, bytes).map_err(|e| format!("无法写入 {}，{e}", to.display()))?;
     }
     if let Some((_, bytes)) = embedded::FILES.iter().find(|(n, _)| *n == "engine.txt") {
         std::fs::write(root.join("engine.txt"), bytes).map_err(|e| e.to_string())?;

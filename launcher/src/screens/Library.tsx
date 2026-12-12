@@ -57,11 +57,11 @@ export function Library({
                 <span className="shelf-art-shade" />
                 {status.state === "running" ? (
                   <span className="shelf-art-state">
-                    <span className="launch-dot" /> Running
+                    <span className="launch-dot" /> 运行中
                   </span>
                 ) : status.state === "preparing" ? (
                   <span className="shelf-art-state">
-                    <span className="launch-spinner" /> Getting ready
+                    <span className="launch-spinner" /> 准备中
                   </span>
                 ) : (
                   <span className="shelf-art-play">
@@ -77,19 +77,19 @@ export function Library({
                 <div className="shelf-rule" />
                 <ul className="shelf-facts">
                   <li>
-                    <i className="ok" /> <span>Status</span> <b className="ok">Ready</b>
+                    <i className="ok" /> <span>状态</span> <b className="ok">就绪</b>
                   </li>
                   <li>
-                    <i /> <span>Executable</span> <b>game_scarlett_master.exe</b>
+                    <i /> <span>主程序</span> <b>game_scarlett_master.exe</b>
                   </li>
                   <li>
-                    <i className={view.config.preloaded == null ? "warn" : "ok"} /> <span>Shaders</span>
-                    <b className={view.config.preloaded == null ? "warn" : "ok"}>{view.config.preloaded == null ? "Built on first launch" : "Preloaded"}</b>
+                    <i className={view.config.preloaded == null ? "warn" : "ok"} /> <span>着色器</span>
+                    <b className={view.config.preloaded == null ? "warn" : "ok"}>{view.config.preloaded == null ? "首次启动时编译" : "已预加载"}</b>
                   </li>
                 </ul>
                 <div className="shelf-foot">
                   <div className="shelf-menu-anchor">
-                    <button className={`shelf-dots ${menu ? "open" : ""}`} onClick={() => setMenu(!menu)} aria-label="Build actions">
+                    <button className={`shelf-dots ${menu ? "open" : ""}`} onClick={() => setMenu(!menu)} aria-label="游戏管理">
                       <MoreHorizontal size={16} />
                     </button>
                     <AnimatePresence>
@@ -97,13 +97,13 @@ export function Library({
                         <motion.div className="shelf-menu" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.12 }}>
                           <p>{name}</p>
                           <button onClick={() => act(() => onOpen("build"))}>
-                            Open folder <FolderOpen size={13} />
+                            打开文件夹 <FolderOpen size={13} />
                           </button>
                           <button disabled={busy} onClick={() => act(onAddBuild)}>
-                            Change build <FolderPlus size={13} />
+                            更换游戏目录 <FolderPlus size={13} />
                           </button>
                           <button onClick={() => act(onPrerequisites)}>
-                            Check this PC <ListChecks size={13} />
+                            检查电脑 <ListChecks size={13} />
                           </button>
                         </motion.div>
                       )}
@@ -119,8 +119,8 @@ export function Library({
               <span className="shelf-plus">
                 <Plus size={22} />
               </span>
-              <h3>Add your build</h3>
-              <p>Pick the folder with game_scarlett_master.exe.</p>
+              <h3>添加游戏</h3>
+              <p>请选择包含 game_scarlett_master.exe 的文件夹。</p>
             </div>
           </GlowCard>
         )}
@@ -129,45 +129,45 @@ export function Library({
       <div className="library-grid">
         <section className="library-tile">
           <HardDrive size={19} />
-          <h3>Install directory</h3>
-          <p>Where the engine, shaders and save data are kept.</p>
+          <h3>安装目录</h3>
+          <p>用于存放引擎、着色器和存档。</p>
           <small title={view.config.installDir}>{view.config.installDir}</small>
           <div className="library-tile-actions">
             <button className="secondary-button" disabled={busy} onClick={onDirectory}>
-              <FolderCog size={15} /> Change
+              <FolderCog size={15} /> 更改
             </button>
             <button className="settings-link-inline" onClick={() => onOpen("install")}>
-              Open <ArrowUpRight size={13} />
+              打开 <ArrowUpRight size={13} />
             </button>
           </div>
         </section>
 
         <section className="library-tile">
           <ListChecks size={19} />
-          <h3>Prerequisites</h3>
-          <p>Checks drivers, runtime, memory and space.</p>
+          <h3>运行环境检查</h3>
+          <p>检查驱动、运行库、内存和可用空间。</p>
           <div className="library-tile-actions">
             <button className="secondary-button" onClick={onPrerequisites}>
-              <ListChecks size={15} /> Check this PC
+              <ListChecks size={15} /> 检查电脑
             </button>
           </div>
         </section>
 
         <section className="library-tile">
           <Users size={19} />
-          <h3>Community</h3>
-          <p>News, help and bug reports.</p>
+          <h3>社区</h3>
+          <p>查看动态、寻求帮助或反馈问题。</p>
           <SocialLinks />
           <div className="library-tile-actions">
             <button className="settings-link-inline" onClick={onCredits}>
-              Credits <ArrowUpRight size={13} />
+              制作人员 <ArrowUpRight size={13} />
             </button>
           </div>
         </section>
       </div>
 
       <p className="muted about-fineprint library-fineprint">
-        We don't provide the game or its files. Rockstar Games are the registered owners. Leila is not affiliated with them.
+        Leila 不提供游戏及其文件。相关权利归 Rockstar Games 所有，Leila 与该公司无关联。
       </p>
     </div>
   );

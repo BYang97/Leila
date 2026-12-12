@@ -329,3 +329,66 @@ html[data-motion=still] .santa-hat,html[data-motion=still] .capsule-lights i{ani
 
 .launch-card:not(:disabled):hover .launch-card-tilt{filter:drop-shadow(0 22px 30px #000000b0) drop-shadow(0 0 22px #8fd8ff66)}
 .launch-card-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 55%,#0a1d2ecc 100%)}
+
+/* Keep Chinese labels legible, including at the 1000 px minimum window width. */
+:lang(zh-CN) body {
+  font-family: Bahnschrift, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+.home-banner-wrapper:lang(zh-CN) {
+  width: calc(100% - 304px);
+  padding-right: 12px;
+  clip-path: none;
+}
+.home-banner-title:lang(zh-CN) {
+  max-width: 100%;
+  font-size: clamp(25px, 2.65vw, 36px);
+  line-height: 1.22;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.home-banner-hint:lang(zh-CN) {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #c2d3e6;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  max-height: 78px;
+  overflow-y: auto;
+  user-select: text;
+}
+.home-banner-hint.error:lang(zh-CN) { color: var(--error); }
+.launch-card.is-busy .launch-card-stub-text:lang(zh-CN) {
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.home-stat small:lang(zh-CN), .quick-chips span:lang(zh-CN), .setting-row p:lang(zh-CN) {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.home-stat small:lang(zh-CN) { color: #b9cde0; white-space: normal; }
+@media (max-width: 1120px) {
+  .home-banner-wrapper:lang(zh-CN) { padding-left: 260px; }
+  .home-launch-card:lang(zh-CN) { left: 23px; }
+  .quick-panel.open:lang(zh-CN) { width: 305px; }
+}
+.settings-nav:lang(zh-CN), .library-grid:lang(zh-CN) {
+  background: #0d223bdb;
+  border-radius: 16px;
+}
+.library-grid:lang(zh-CN) { padding: 22px; gap: 24px; }
+.library-tile:lang(zh-CN) { min-width: 0; }
+.settings-nav:lang(zh-CN) > button:not([aria-current]),
+.library-tile:lang(zh-CN) :is(p, small), .quality-grid:lang(zh-CN) small,
+.setting-row:lang(zh-CN) p, .segment-control:lang(zh-CN) button:not([aria-pressed=true]) {
+  color: #c2d3e6;
+}
+.quality-grid:lang(zh-CN) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quality-grid:lang(zh-CN) > button { gap: 8px; }
+.quality-grid:lang(zh-CN) small, .library-tile:lang(zh-CN) small,
+.rail-item:lang(zh-CN) small { font-size: 11px; }
+.quick-picks:lang(zh-CN) button[aria-pressed=true], .home-build.needed:lang(zh-CN) {
+  color: #071c33;
+}

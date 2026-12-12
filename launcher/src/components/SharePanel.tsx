@@ -7,18 +7,18 @@ type Kind = "settings" | "saves";
 
 const KINDS: Record<Kind, { title: string; about: string; name: string; ext: string; filter: string }> = {
   settings: {
-    title: "In-game settings",
-    about: "Everything you set in the F1 menu, in one small file you can send to a friend. Folders and anything specific to your PC stay out.",
+    title: "游戏内设置",
+    about: "将 F1 菜单中的设置导出为小文件，方便分享。文件中不包含目录路径和本机专属信息。",
     name: "leila-settings.ini",
     ext: "ini",
-    filter: "Leila settings",
+    filter: "Leila 设置",
   },
   saves: {
-    title: "Saves",
-    about: "Your game progress in one file, to keep a copy or move it to another PC. Every import checks the file and backs up the saves you have first.",
+    title: "游戏存档",
+    about: "将游戏进度打包，方便备份或迁移到其他电脑。导入前会检查文件并备份当前存档。",
     name: "leila-saves.zip",
     ext: "zip",
-    filter: "Leila saves",
+    filter: "Leila 存档",
   },
 };
 
@@ -31,10 +31,10 @@ function Block({ kind }: { kind: Kind }) {
     let path: string | string[] | null;
     try {
       path = isImport
-        ? await open({ multiple: false, directory: false, title: `Import ${k.title.toLowerCase()}`, filters: [{ name: k.filter, extensions: [k.ext] }] })
-        : await save({ title: `Export ${k.title.toLowerCase()}`, defaultPath: k.name, filters: [{ name: k.filter, extensions: [k.ext] }] });
+        ? await open({ multiple: false, directory: false, title: `导入${k.title}`, filters: [{ name: k.filter, extensions: [k.ext] }] })
+        : await save({ title: `导出${k.title}`, defaultPath: k.name, filters: [{ name: k.filter, extensions: [k.ext] }] });
     } catch (e) {
-      setNote({ ok: false, text: `The file window could not open: ${String(e)}` });
+      setNote({ ok: false, text: `无法打开文件选择窗口，${String(e)}` });
       return;
     }
     if (!path || Array.isArray(path)) return;
@@ -42,13 +42,13 @@ function Block({ kind }: { kind: Kind }) {
     setNote(null);
     try {
       const r = await api.share(kind, isImport, path);
-      const what = kind === "settings" ? "settings" : "save files";
+      const what = kind === "settings" ? "项设置" : "个存档文件";
       if (!isImport) {
-        setNote({ ok: true, text: `Exported ${r.count} ${what}.` });
+        setNote({ ok: true, text: `已导出 ${r.count} ${what}。` });
       } else if (kind === "settings") {
-        setNote({ ok: true, text: `${r.count} settings ready: they apply the next time you start the game.${r.backup ? " Your current settings are backed up." : ""}` });
+        setNote({ ok: true, text: `已导入 ${r.count} 项设置，下次启动游戏时生效。${r.backup ? "此前的设置已备份。" : ""}` });
       } else {
-        setNote({ ok: true, text: `Imported ${r.count} save files.${r.backup ? " Your previous saves are backed up." : ""}` });
+        setNote({ ok: true, text: `已导入 ${r.count} 个存档文件。${r.backup ? "此前的存档已备份。" : ""}` });
       }
     } catch (e) {
       setNote({ ok: false, text: String(e) });
@@ -63,10 +63,10 @@ function Block({ kind }: { kind: Kind }) {
       <p className="card-description">{k.about}</p>
       <div className="share-actions">
         <button className="settings-link" disabled={working} onClick={() => run(false)}>
-          Export <Upload size={15} />
+          导出 <Upload size={15} />
         </button>
         <button className="settings-link" disabled={working} onClick={() => run(true)}>
-          Import <Download size={15} />
+          导入 <Download size={15} />
         </button>
       </div>
       {note && <p className={note.ok ? "share-note" : "share-note share-error"}>{note.text}</p>}
@@ -80,11 +80,11 @@ export function SharePanel() {
       <Block kind="settings" />
       <Block kind="saves" />
       <section className="settings-card glass-card share-block">
-        <h3>Backups</h3>
-        <p className="card-description">Each import keeps the last ten copies of what it replaced, in the backups folder of your game data.</p>
+        <h3>备份</h3>
+        <p className="card-description">每次导入都会先备份被替换的内容。游戏数据目录的备份文件夹保留最近 10 份副本。</p>
         <div className="share-actions">
           <button className="settings-link" onClick={() => api.openFolder("backups")}>
-            Open backups <FolderOpen size={15} />
+            打开备份目录 <FolderOpen size={15} />
           </button>
         </div>
       </section>

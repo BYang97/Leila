@@ -15,7 +15,7 @@ export function SocialLinks() {
       {LINKS.map(({ label, href, Mark, hover }) => (
         <motion.button
           key={label}
-          title={href ? label : `${label} coming soon`}
+          title={href ? label : `${label} 即将推出`}
           disabled={!href}
           onClick={() => href && openUrl(href)}
           whileHover={href ? { y: -2 } : undefined}

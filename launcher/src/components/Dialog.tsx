@@ -32,7 +32,7 @@ export function Dialog({ title, children, onClose }: { title: string; children: 
     >
       <header>
         <h2 id={titleId}>{title}</h2>
-        <button className="icon-button" aria-label="Close dialog" onClick={onClose}>
+        <button className="icon-button" aria-label="关闭对话框" onClick={onClose}>
           <X size={17} />
         </button>
       </header>

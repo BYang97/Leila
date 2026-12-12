@@ -9,16 +9,16 @@ export function TitleBar() {
       className="relative z-50 flex h-8 shrink-0 select-none items-center justify-end border-b border-white/5 bg-black/20 px-2 backdrop-blur-2xl"
     >
       <span data-tauri-drag-region className="mr-auto text-[10px] tracking-wide text-white/50">
-        LEILA
+        LEILA · 简体中文
       </span>
       <div className="flex items-center gap-0.5">
-        <WinButton onClick={() => win.minimize()} label="Minimize">
+        <WinButton onClick={() => win.minimize()} label="最小化">
           <Minus size={14} />
         </WinButton>
-        <WinButton onClick={() => win.toggleMaximize()} label="Maximize">
+        <WinButton onClick={() => win.toggleMaximize()} label="最大化">
           <Square size={11} />
         </WinButton>
-        <WinButton onClick={() => win.close()} label="Close" danger>
+        <WinButton onClick={() => win.close()} label="关闭" danger>
           <X size={14} />
         </WinButton>
       </div>

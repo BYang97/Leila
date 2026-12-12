@@ -5,7 +5,7 @@ import { DISCORD, KOFI } from "../lib/links";
 import { DiscordMark } from "./Brands";
 
 const LINKS = [
-  { label: "Buy me a coffee", href: KOFI, icon: <Coffee size={17} />, hover: "hover:border-[#FF5E5B]/50 hover:text-[#ff8c8a]" },
+  { label: "请作者喝杯咖啡", href: KOFI, icon: <Coffee size={17} />, hover: "hover:border-[#FF5E5B]/50 hover:text-[#ff8c8a]" },
   { label: "Discord", href: DISCORD, icon: <DiscordMark size={17} />, hover: "hover:border-[#5865F2]/50 hover:text-[#9aa2ff]" },
 ];
 

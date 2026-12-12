@@ -36,9 +36,9 @@ function Line<T extends string | boolean>({
   );
 }
 
-const PRESET: Record<string, string> = { max: "Lowest", low: "Low", medium: "Medium", high: "High", custom: "Custom" };
-const QUALITY: Record<string, string> = { dlaa: "Native", quality: "Quality", balanced: "Balanced", performance: "Perf.", ultraperformance: "Ultra perf." };
-const FRAMES: Record<string, string> = { off: "Off", dlss: "DLSS", fsr: "FSR" };
+export const PRESET: Record<string, string> = { max: "极低", low: "低", medium: "中等", high: "高", custom: "自定义" };
+const QUALITY: Record<string, string> = { dlaa: "原生", quality: "质量", balanced: "均衡", performance: "性能", ultraperformance: "极致性能" };
+const FRAMES: Record<string, string> = { off: "关", dlss: "DLSS", fsr: "FSR" };
 
 export function QuickSettings({
   options,
@@ -66,15 +66,15 @@ export function QuickSettings({
   const upName = up === "off" ? "off" : up === "fsr" || !rtx ? "FSR" : "DLSS";
   const quality = QUALITY[o.dlss] ? o.dlss : "quality";
   const onOff: Pick<boolean>[] = [
-    { value: true, label: "On" },
-    { value: false, label: "Off" },
+    { value: true, label: "开" },
+    { value: false, label: "关" },
   ];
 
   return (
     <aside className={`quick-panel ${open ? "open" : ""}`}>
       <button className="quick-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="quick-title">
-          <SlidersHorizontal size={13} /> Quick settings
+          <SlidersHorizontal size={13} /> 快捷设置
         </span>
         <ChevronDown size={14} className="quick-chevron" />
       </button>
@@ -82,7 +82,7 @@ export function QuickSettings({
         <button className="quick-chips" onClick={() => setOpen(true)}>
           <span>
             {o.mouseKeyboard ? <Keyboard size={12} /> : <Gamepad2 size={12} />}
-            {o.mouseKeyboard ? "Keyboard" : "Controller"}
+            {o.mouseKeyboard ? "键鼠" : "手柄"}
           </span>
           <span>
             <Gauge size={12} />
@@ -90,11 +90,11 @@ export function QuickSettings({
           </span>
           <span>
             <Sparkles size={12} />
-            {upName === "off" ? "No upscaler" : `${upName} ${QUALITY[quality]}`}
+            {upName === "off" ? "超分辨率关" : `${upName} ${QUALITY[quality]}`}
           </span>
           <span>
             <Layers size={12} />
-            {o.frameGen === "off" || (o.frameGen === "dlss" && !dlssFrames) ? "No frame gen" : FRAMES[o.frameGen]}
+            {o.frameGen === "off" || (o.frameGen === "dlss" && !dlssFrames) ? "帧生成关" : FRAMES[o.frameGen]}
           </span>
         </button>
       )}
@@ -102,57 +102,57 @@ export function QuickSettings({
         <div className="quick-body">
           <Line
             icon={o.mouseKeyboard ? <Keyboard size={13} /> : <Gamepad2 size={13} />}
-            label="Controls"
+            label="操作方式"
             value={o.mouseKeyboard}
             disabled={locked}
             onPick={(v) => set({ mouseKeyboard: v })}
             picks={[
-              { value: true, label: "Keyboard + mouse" },
-              { value: false, label: "Controller" },
+              { value: true, label: "键盘和鼠标" },
+              { value: false, label: "手柄" },
             ]}
           />
           <Line
             icon={<Gauge size={13} />}
-            label="Graphics"
+            label="画质"
             value={preset}
             disabled={locked}
             onPick={(v) => v !== "custom" && onPreset(v)}
             picks={[
-              { value: "max", label: "Lowest" },
-              { value: "low", label: "Low" },
-              { value: "medium", label: "Medium" },
-              { value: "high", label: "High" },
+              { value: "max", label: "极低" },
+              { value: "low", label: "低" },
+              { value: "medium", label: "中等" },
+              { value: "high", label: "高" },
             ]}
           />
           <Line
             icon={<Sparkles size={13} />}
-            label={upName === "off" ? "Upscaling" : upName}
+            label={upName === "off" ? "超分辨率" : upName}
             value={up === "off" ? "off" : quality}
             disabled={locked}
             onPick={(v) => (v === "off" ? set({ upscaler: "off", frameGen: "off" }) : set({ upscaler: up === "off" ? "auto" : up, dlss: v }))}
             picks={[
-              { value: "off", label: "Off" },
-              { value: "quality", label: "Quality" },
-              { value: "balanced", label: "Balanced" },
-              { value: "performance", label: "Perf." },
+              { value: "off", label: "关" },
+              { value: "quality", label: "质量" },
+              { value: "balanced", label: "均衡" },
+              { value: "performance", label: "性能" },
             ]}
           />
           <Line
             icon={<Layers size={13} />}
-            label="Frame gen"
+            label="帧生成"
             value={o.frameGen}
             disabled={locked || up === "off"}
             onPick={(v) => set({ frameGen: v })}
             picks={[
-              { value: "off", label: "Off" },
+              { value: "off", label: "关" },
               { value: "dlss", label: "DLSS", disabled: !rtx || !dlssFrames },
               { value: "fsr", label: "FSR" },
             ]}
           />
-          <Line icon={<Maximize size={13} />} label="Fullscreen" value={o.fullscreen} disabled={locked} onPick={(v) => set({ fullscreen: v })} picks={onOff} />
-          <Line icon={<Wand2 size={13} />} label="Mod menu" value={o.modMenu} disabled={locked} onPick={(v) => set({ modMenu: v })} picks={onOff} />
+          <Line icon={<Maximize size={13} />} label="全屏" value={o.fullscreen} disabled={locked} onPick={(v) => set({ fullscreen: v })} picks={onOff} />
+          <Line icon={<Wand2 size={13} />} label="模组菜单" value={o.modMenu} disabled={locked} onPick={(v) => set({ modMenu: v })} picks={onOff} />
           <button className="quick-more" onClick={onMore}>
-            All settings
+            全部设置
           </button>
         </div>
       )}

@@ -54,7 +54,7 @@ export function LaunchCard({
             {cover ? <img src={cover} alt="" /> : <img className="launch-card-poster" src={poster} alt="" />}
             <span className="launch-card-foil" />
             <span className="launch-card-tag">
-              <i /> {mode === "running" ? "LIVE" : "No. 01"}
+              <i /> {mode === "running" ? "运行中" : "No. 01"}
             </span>
             {idle && (
               <span className="launch-card-play">{mode === "add" ? <FolderPlus size={22} /> : <Play size={22} fill="currentColor" />}</span>

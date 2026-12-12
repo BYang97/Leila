@@ -63,7 +63,7 @@ fn state(shared: State<Arc<Shared>>) -> View {
 fn set_game_dir(path: String, shared: State<Arc<Shared>>) -> Result<View, String> {
     let dir = PathBuf::from(path);
     if !dir.join(GAME_EXE).is_file() {
-        return Err(format!("That folder does not have {GAME_EXE} in it. Pick the folder with the game files and the exe."));
+        return Err(format!("该目录中没有 {GAME_EXE}。请选择包含游戏文件和主程序的文件夹。"));
     }
     let mut cfg = Config::load();
     cfg.game_dir = Some(dir);
@@ -74,7 +74,7 @@ fn set_game_dir(path: String, shared: State<Arc<Shared>>) -> Result<View, String
 #[tauri::command]
 fn set_install_dir(path: String, shared: State<Arc<Shared>>) -> Result<View, String> {
     if *shared.busy.lock().unwrap() {
-        return Err("Wait for the game to close first.".into());
+        return Err("请等待游戏关闭。".into());
     }
     let mut cfg = Config::load();
     let dir = PathBuf::from(path);
@@ -140,7 +140,7 @@ async fn fix(id: String, app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 fn launch(app: AppHandle, shared: State<Arc<Shared>>) -> Result<(), String> {
     if *shared.busy.lock().unwrap() {
-        return Err("Already running.".into());
+        return Err("游戏已在运行。".into());
     }
     let shared = shared.inner().clone();
     std::thread::spawn(move || launch::run(app, shared, true));
@@ -150,7 +150,7 @@ fn launch(app: AppHandle, shared: State<Arc<Shared>>) -> Result<(), String> {
 #[tauri::command]
 fn build_shaders(app: AppHandle, shared: State<Arc<Shared>>) -> Result<(), String> {
     if *shared.busy.lock().unwrap() {
-        return Err("Already running.".into());
+        return Err("游戏已在运行。".into());
     }
     let shared = shared.inner().clone();
     std::thread::spawn(move || launch::run(app, shared, false));
@@ -175,14 +175,14 @@ fn share(kind: String, import: bool, path: String, shared: State<Arc<Shared>>) -
     let data = Config::load().data_dir();
     let path = PathBuf::from(path);
     if import && *shared.busy.lock().unwrap() {
-        return Err("Close the game first".into());
+        return Err("请先关闭游戏".into());
     }
     match (kind.as_str(), import) {
         ("settings", false) => share::export_settings(&data, &path),
         ("settings", true) => share::import_settings(&data, &path),
         ("saves", false) => share::export_saves(&data, &path),
         ("saves", true) => share::import_saves(&data, &path),
-        _ => Err("Unknown kind".into()),
+        _ => Err("未知类型".into()),
     }
 }
 
@@ -201,7 +201,7 @@ fn open_folder(which: String) -> Result<(), String> {
     let cfg = Config::load();
     let path = match which.as_str() {
         "logs" => cfg.logs_dir(),
-        "build" => cfg.game_dir.clone().ok_or("No build added yet")?,
+        "build" => cfg.game_dir.clone().ok_or("尚未添加游戏")?,
         "backups" => share::title_dir(&cfg.data_dir())?.join("backups"),
         _ => cfg.install_dir.clone(),
     };
@@ -242,5 +242,5 @@ pub fn run() {
             set_game_option
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Leila");
+        .expect("Leila 运行出错");
 }

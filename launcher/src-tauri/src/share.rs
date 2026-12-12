@@ -53,7 +53,7 @@ pub fn title_dir(data: &Path) -> Result<PathBuf, String> {
         .find(|d| d.join("settings.ini").is_file() || d.join("saves").is_dir())
         .or(dirs.first())
         .cloned()
-        .ok_or_else(|| "Play the game once first, so it has settings and saves to share".to_string())
+        .ok_or_else(|| "请先运行一次游戏，生成可分享的设置和存档".to_string())
 }
 
 fn stamp() -> String {
@@ -111,7 +111,7 @@ fn ini_lines(text: &str) -> Vec<(String, String, String)> {
 
 pub fn export_settings(data: &Path, to: &Path) -> Result<Outcome, String> {
     let title = title_dir(data)?;
-    let text = std::fs::read_to_string(title.join("settings.ini")).map_err(|_| "No settings saved yet: change something in the F1 menu first".to_string())?;
+    let text = std::fs::read_to_string(title.join("settings.ini")).map_err(|_| "尚无已保存的设置，请先在 F1 菜单中修改一项设置".to_string())?;
     let mut out = String::from(
         "; Leila settings export. Import it in the launcher or with F1 > Import settings.\n\
          ; Never in it: folders, paths, DLLs, device names, memory budgets.\n\n",
@@ -131,7 +131,7 @@ pub fn export_settings(data: &Path, to: &Path) -> Result<Outcome, String> {
         count += 1;
     }
     if count == 0 {
-        return Err("The settings file has no options to share".into());
+        return Err("设置文件中没有可分享的选项".into());
     }
     std::fs::write(to, out).map_err(|e| e.to_string())?;
     Ok(Outcome { count, skipped, backup: None, file: to.to_string_lossy().into_owned() })
@@ -143,9 +143,9 @@ fn check_settings(text: &str) -> Result<(usize, usize), String> {
     let version = header("version")
         .and_then(|v| v.parse::<u32>().ok())
         .filter(|_| header("format").is_none_or(|f| f.eq_ignore_ascii_case(FORMAT)))
-        .ok_or("This is not a Leila settings file")?;
+        .ok_or("无法识别为 Leila 设置文件")?;
     if version == 0 || version > VERSION {
-        return Err(format!("This settings file is from a newer Leila (version {version})"));
+        return Err(format!("此设置文件来自更新的 Leila 版本（{version}）"));
     }
     let mut count = 0;
     let mut skipped = 0;
@@ -160,7 +160,7 @@ fn check_settings(text: &str) -> Result<(usize, usize), String> {
         }
     }
     if count == 0 {
-        return Err("The file has no settings in it".into());
+        return Err("文件中没有设置项".into());
     }
     Ok((count, skipped))
 }
@@ -168,10 +168,10 @@ fn check_settings(text: &str) -> Result<(usize, usize), String> {
 pub fn import_settings(data: &Path, from: &Path) -> Result<Outcome, String> {
     let meta = std::fs::metadata(from).map_err(|e| e.to_string())?;
     if meta.len() > SETTINGS_MAX {
-        return Err("The file is too large to be a settings file".into());
+        return Err("设置文件过大".into());
     }
     let bytes = std::fs::read(from).map_err(|e| e.to_string())?;
-    let text = String::from_utf8(bytes).map_err(|_| "This is not a Leila settings file".to_string())?;
+    let text = String::from_utf8(bytes).map_err(|_| "无法识别为 Leila 设置文件".to_string())?;
     let (count, skipped) = check_settings(&text)?;
     let title = title_dir(data).or_else(|_| {
         let d = data.join("7952987A");
@@ -271,21 +271,21 @@ fn zip_saves(saves: &Path, to: &Path) -> Result<usize, String> {
 pub fn export_saves(data: &Path, to: &Path) -> Result<Outcome, String> {
     let saves = title_dir(data)?.join("saves");
     if !saves.is_dir() {
-        return Err("No saves yet: play the game once first".into());
+        return Err("尚无存档，请先运行一次游戏".into());
     }
     let count = zip_saves(&saves, to)?;
     if count == 0 {
         let _ = std::fs::remove_file(to);
-        return Err("No saves yet: play the game once first".into());
+        return Err("尚无存档，请先运行一次游戏".into());
     }
     Ok(Outcome { count, skipped: 0, backup: None, file: to.to_string_lossy().into_owned() })
 }
 
 fn read_saves(from: &Path) -> Result<Vec<(String, Vec<u8>)>, String> {
     let file = std::fs::File::open(from).map_err(|e| e.to_string())?;
-    let mut zip = zip::ZipArchive::new(file).map_err(|_| "This is not a Leila saves file".to_string())?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|_| "无法识别为 Leila 存档文件".to_string())?;
     if zip.len() > SAVES_FILES_MAX {
-        return Err("The saves file has too many entries".into());
+        return Err("存档包内的文件数量过多".into());
     }
     let mut marked = false;
     let mut total = 0u64;
@@ -293,7 +293,7 @@ fn read_saves(from: &Path) -> Result<Vec<(String, Vec<u8>)>, String> {
     let mut versions = std::collections::BTreeMap::<String, bool>::new();
     for i in 0..zip.len() {
         let mut f = zip.by_index(i).map_err(|e| e.to_string())?;
-        let name = f.enclosed_name().ok_or("The saves file has an unsafe path in it")?.to_string_lossy().replace('\\', "/");
+        let name = f.enclosed_name().ok_or("存档包中存在不安全的路径")?.to_string_lossy().replace('\\', "/");
         if name == SAVE_MARK {
             let mut s = String::new();
             f.take(64).read_to_string(&mut s).map_err(|e| e.to_string())?;
@@ -302,34 +302,34 @@ fn read_saves(from: &Path) -> Result<Vec<(String, Vec<u8>)>, String> {
         }
         let rel = name.trim_end_matches('/');
         if !save_path_ok(rel) {
-            return Err(format!("The saves file has something that is not a save in it: {rel}"));
+            return Err(format!("存档包中存在非存档内容，{rel}"));
         }
         if f.is_dir() {
             continue;
         }
         let parts: Vec<&str> = rel.split('/').collect();
         if parts.len() != 5 {
-            return Err(format!("The saves file has a stray file: {rel}"));
+            return Err(format!("存档包中存在多余文件，{rel}"));
         }
         let key = parts[..4].join("/");
         let entry = versions.entry(key).or_insert(false);
         *entry |= parts[4] == "manifest";
         total += f.size();
         if total > SAVES_MAX {
-            return Err("The saves file is too large".into());
+            return Err("存档包过大".into());
         }
         let mut bytes = Vec::with_capacity(f.size() as usize);
         f.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
         out.push((rel.to_string(), bytes));
     }
     if !marked {
-        return Err("This is not a Leila saves file".into());
+        return Err("无法识别为 Leila 存档文件".into());
     }
     if out.is_empty() {
-        return Err("The saves file is empty".into());
+        return Err("存档包为空".into());
     }
     if let Some((v, _)) = versions.iter().find(|(_, has)| !**has) {
-        return Err(format!("A save in the file is incomplete (no manifest): {v}"));
+        return Err(format!("存档 {v} 不完整，缺少清单"));
     }
     Ok(out)
 }

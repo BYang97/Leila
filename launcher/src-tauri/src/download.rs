@@ -50,7 +50,7 @@ impl<'a> Remote<'a> {
             .get("content-length")
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.parse::<u64>().ok())
-            .ok_or("the server did not say how big the file is")?;
+            .ok_or("服务器未提供文件大小")?;
         let url = head.get_uri().to_string();
         Ok(Remote { agent, url, len, pos: 0, buf_start: 0, buf: Vec::new(), fetched: 0, progress })
     }
@@ -98,7 +98,7 @@ impl Seek for Remote<'_> {
             SeekFrom::Current(n) => self.pos as i64 + n,
         };
         if next < 0 {
-            return Err(std::io::Error::other("seek before the start"));
+            return Err(std::io::Error::other("读取位置超出文件起始边界"));
         }
         self.pos = next as u64;
         Ok(self.pos)
@@ -151,7 +151,7 @@ pub fn streamline(into: &Path, report: &mut dyn FnMut(u64, u64)) -> Result<(), S
         std::fs::rename(&part, into.join(&target)).map_err(|e| e.to_string())?;
     }
     if !into.join("sl.interposer.dll").is_file() {
-        return Err("NVIDIA's archive did not have the DLSS files".into());
+        return Err("NVIDIA 压缩包中缺少 DLSS 文件".into());
     }
     Ok(())
 }
@@ -175,11 +175,11 @@ pub fn mfg_unlocker(dir: &Path, report: &mut dyn FnMut(u64, u64)) -> Result<Path
     file(&url, &zip_path, report)?;
     let checked = (|| {
         if sha256(&zip_path)? != MFG_UNLOCKER_ZIP_SHA256 {
-            return Err("MFG Unlocker's download is not the release's own file".to_string());
+            return Err("MFG Unlocker 下载文件校验失败".to_string());
         }
         let archive = std::fs::File::open(&zip_path).map_err(|e| e.to_string())?;
         let mut archive = zip::ZipArchive::new(archive).map_err(|e| e.to_string())?;
-        let mut entry = archive.by_name(MFG_UNLOCKER_DLL).map_err(|e| format!("{MFG_UNLOCKER_DLL} is not in the release: {e}"))?;
+        let mut entry = archive.by_name(MFG_UNLOCKER_DLL).map_err(|e| format!("发布包中缺少 {MFG_UNLOCKER_DLL}，{e}"))?;
         let part = dir.join(format!("{MFG_UNLOCKER_DLL}.part"));
         let mut out = std::fs::File::create(&part).map_err(|e| e.to_string())?;
         std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
@@ -187,7 +187,7 @@ pub fn mfg_unlocker(dir: &Path, report: &mut dyn FnMut(u64, u64)) -> Result<Path
         drop(out);
         if sha256(&part)? != MFG_UNLOCKER_DLL_SHA256 {
             let _ = std::fs::remove_file(&part);
-            return Err(format!("{MFG_UNLOCKER_DLL} is not the release's own file"));
+            return Err(format!("{MFG_UNLOCKER_DLL} 校验失败"));
         }
         let dll = dir.join(MFG_UNLOCKER_DLL);
         let _ = std::fs::remove_file(&dll);

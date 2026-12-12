@@ -212,7 +212,7 @@ fn command(cfg: &Config, specs: &system::Specs, exe: &Path) -> Command {
 const LOGS_KEPT: usize = 8;
 const PRELOAD_ROOM_MB: u64 = 2048;
 const PRELOAD_TRIES: u32 = 15;
-const STOPPED: &str = "the shader preload was stopped";
+const STOPPED: &str = "着色器预加载已停止";
 
 fn log_kind(name: &str) -> Option<&str> {
     let (kind, rest) = name.split_once('-')?;
@@ -259,7 +259,7 @@ fn preload_failed(cfg: &Config, error: String) -> String {
         Some(mb) if mb < PRELOAD_ROOM_MB => {
             let drive = cfg.cache_dir().components().next().map(|c| c.as_os_str().to_string_lossy().into_owned()).unwrap_or_default();
             format!(
-                "Your {drive} drive is almost full ({mb} MB free). Leila needs about 2 GB free there to save its shaders. Free up some space, then press Play again."
+                "{drive} 盘空间不足，仅剩 {mb} MB。Leila 需要约 2 GB 空间保存着色器。请释放空间后重新启动游戏。"
             )
         }
         _ => error,
@@ -285,9 +285,9 @@ fn preload(app: &AppHandle, shared: &Shared, cfg: &Config, specs: &system::Specs
         let amd = specs.gpu.as_ref().is_some_and(|g| g.vendor == "AMD");
         cmd.env("LEILA_PRELOAD_THREADS", preload_threads_for(specs.threads, specs.ram_mb / 1024, amd).to_string());
     }
-    let mut child = cmd.spawn().map_err(|e| format!("could not start the engine: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| format!("无法启动引擎，{e}"))?;
     *shared.engine.lock().unwrap() = Some(exe.clone());
-    let stdout = child.stdout.take().ok_or("no output from the engine")?;
+    let stdout = child.stdout.take().ok_or("引擎没有输出")?;
     *shared.child.lock().unwrap() = Some(child);
 
     let shaders = Regex::new(r"^(\d+) shaders in the cache").unwrap();
@@ -297,32 +297,32 @@ fn preload(app: &AppHandle, shared: &Shared, cfg: &Config, specs: &system::Specs
     let library = Regex::new(r"^(\d+) of (\d+) in the library").unwrap();
     let mut pipelines_total = 0u64;
     let mut pace = Pace::default();
-    emit_progress(app, "preload", "Translating shaders", "Starting".into(), 0, 0);
+    emit_progress(app, "preload", "正在转换着色器", "正在启动".into(), 0, 0);
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         let _ = writeln!(log, "{line}");
         let line = line.trim();
         if let Some(c) = shaders.captures(line) {
             let n: u64 = c[1].parse().unwrap_or(0);
-            emit_progress(app, "preload", "Translating shaders", format!("{n} shaders translated so far (about 25,800 in all)"), n, 0);
+            emit_progress(app, "preload", "正在转换着色器", format!("已转换 {n} 个着色器，共约 25,800 个"), n, 0);
         } else if let Some(c) = to_make.captures(line) {
             pipelines_total = c[1].parse().unwrap_or(0);
-            emit_progress(app, "preload", "Building pipelines", format!("0 of {pipelines_total}"), 0, pipelines_total);
+            emit_progress(app, "preload", "正在编译管线", format!("0 / {pipelines_total}"), 0, pipelines_total);
         } else if let Some(c) = made.captures(line) {
             let (n, t): (u64, u64) = (c[1].parse().unwrap_or(0), c[2].parse().unwrap_or(pipelines_total));
-            let left = pace.left(std::time::Instant::now(), n, t).map(|s| format!(", {}", time_left(s))).unwrap_or_default();
-            emit_progress(app, "preload", "Building pipelines", format!("{n} of {t}{left}"), n, t);
+            let left = pace.left(std::time::Instant::now(), n, t).map(|s| format!("，{}", time_left(s))).unwrap_or_default();
+            emit_progress(app, "preload", "正在编译管线", format!("{n} / {t}{left}"), n, t);
         } else if let Some(c) = library_total.captures(line) {
             let t: u64 = c[1].parse().unwrap_or(0);
-            emit_progress(app, "preload", "Storing loading pipelines", format!("0 of {t}"), 0, t);
+            emit_progress(app, "preload", "正在保存管线", format!("0 / {t}"), 0, t);
         } else if let Some(c) = library.captures(line) {
             let (n, t): (u64, u64) = (c[1].parse().unwrap_or(0), c[2].parse().unwrap_or(0));
-            emit_progress(app, "preload", "Storing loading pipelines", format!("{n} of {t}"), n, t);
+            emit_progress(app, "preload", "正在保存管线", format!("{n} / {t}"), n, t);
         }
     }
     let status = shared.child.lock().unwrap().take().map(|mut c| c.wait());
     match status {
         Some(Ok(s)) if s.success() => Ok(()),
-        Some(Ok(s)) => Err(format!("the shader preload stopped ({s})")),
+        Some(Ok(s)) => Err(format!("着色器预加载已停止（{s}）")),
         Some(Err(e)) => Err(e.to_string()),
         None => Err(STOPPED.into()),
     }
@@ -444,11 +444,11 @@ fn play(app: &AppHandle, shared: &Shared, cfg: &Config, specs: &system::Specs, g
     let err = log.try_clone().map_err(|e| e.to_string())?;
     let mut cmd = command(cfg, specs, &exe);
     cmd.args(play_args(cfg, specs, &game_dir.join(GAME_EXE))).stdin(Stdio::null()).stdout(Stdio::from(log)).stderr(Stdio::from(err));
-    let child = cmd.spawn().map_err(|e| format!("could not start the game: {e}"))?;
+    let child = cmd.spawn().map_err(|e| format!("无法启动游戏，{e}"))?;
     *shared.child.lock().unwrap() = Some(child);
     *shared.engine.lock().unwrap() = Some(exe.clone());
     let _hidden = Hidden::new(app);
-    emit_status(app, "running", "Playing");
+    emit_status(app, "running", "游戏运行中");
     loop {
         std::thread::sleep(std::time::Duration::from_millis(500));
         let mut slot = shared.child.lock().unwrap();
@@ -478,46 +478,46 @@ pub fn run(app: AppHandle, shared: Arc<Shared>, start_game: bool) {
     let result = steps(&app, &shared, start_game);
     *shared.busy.lock().unwrap() = false;
     match result {
-        Ok(()) => emit_status(&app, "idle", if start_game { "Ready" } else { "Shaders ready" }),
+        Ok(()) => emit_status(&app, "idle", if start_game { "就绪" } else { "着色器已就绪" }),
         Err(e) => emit_status(&app, "error", e),
     }
 }
 
 fn steps(app: &AppHandle, shared: &Shared, start_game: bool) -> Result<(), String> {
     let mut cfg = Config::load();
-    let game_dir = cfg.game_dir.clone().ok_or("Add your build first.")?;
+    let game_dir = cfg.game_dir.clone().ok_or("请先添加游戏。")?;
     if !game_dir.join(GAME_EXE).is_file() {
-        return Err(format!("{GAME_EXE} is no longer in the build folder."));
+        return Err(format!("在游戏目录中找不到 {GAME_EXE}。"));
     }
     let specs = system::specs();
-    emit_status(app, "preparing", "Getting ready");
+    emit_status(app, "preparing", "准备中");
     prune_logs(&cfg);
 
     if engine_running(&engine::exe(&cfg.install_dir)) {
-        return Err("Leila is already running or building shaders. Wait for it, or close it first.".into());
+        return Err("Leila 正在运行或编译着色器，请等待完成或先关闭已打开的实例。".into());
     }
-    emit_progress(app, "engine", "Unpacking the engine", String::new(), 0, 0);
+    emit_progress(app, "engine", "正在解压引擎", String::new(), 0, 0);
     engine::unpack(&cfg.install_dir)?;
 
     let sl = streamline_dir(&cfg);
     if wants_dlss(&cfg, &specs) && !download::streamline_ready(&sl) {
-        emit_progress(app, "download", "Downloading NVIDIA DLSS files", "Connecting".into(), 0, 0);
+        emit_progress(app, "download", "正在下载 NVIDIA DLSS", "正在连接".into(), 0, 0);
         let mut report = |got: u64, total: u64| {
-            emit_progress(app, "download", "Downloading NVIDIA DLSS files", format!("{} of {}", mb(got), mb(total)), got, total);
+            emit_progress(app, "download", "正在下载 NVIDIA DLSS", format!("{} / {}", mb(got), mb(total)), got, total);
         };
         if let Err(e) = download::streamline(&sl, &mut report) {
-            emit_progress(app, "download", "DLSS files could not be downloaded", e, 0, 0);
+            emit_progress(app, "download", "DLSS 下载失败", e, 0, 0);
         }
     }
     if wants_mfg_unlocker(&cfg, &specs) && download::streamline_ready(&sl) {
         let dir = mfg_unlocker_dir(&cfg);
         if download::mfg_unlocker_ready(&dir).is_none() {
-            emit_progress(app, "download", "Downloading MFG Unlocker", "Connecting".into(), 0, 0);
+            emit_progress(app, "download", "正在下载 MFG Unlocker", "正在连接".into(), 0, 0);
             let mut report = |got: u64, total: u64| {
-                emit_progress(app, "download", "Downloading MFG Unlocker", format!("{} of {}", mb(got), mb(total)), got, total);
+                emit_progress(app, "download", "正在下载 MFG Unlocker", format!("{} / {}", mb(got), mb(total)), got, total);
             };
             if let Err(e) = download::mfg_unlocker(&dir, &mut report) {
-                emit_progress(app, "download", "MFG Unlocker could not be downloaded: no DLSS frame generation this time", e, 0, 0);
+                emit_progress(app, "download", "MFG Unlocker 下载失败", format!("本次无法使用 DLSS 帧生成。{e}"), 0, 0);
             }
         }
     }
@@ -525,20 +525,20 @@ fn steps(app: &AppHandle, shared: &Shared, start_game: bool) -> Result<(), Strin
     let core = engine::dir(&cfg.install_dir).join("D3D12").join("D3D12Core.dll");
     let must = specs.os_build < 22000;
     if std::fs::metadata(&core).map_or(true, |m| m.len() != AGILITY_CORE_SIZE) {
-        emit_progress(app, "download", "Downloading Microsoft's Direct3D 12 runtime", "About 35 MB, once".into(), 0, 0);
+        emit_progress(app, "download", "正在下载 Direct3D 12", "约 35 MB，仅需下载一次".into(), 0, 0);
         let exe = engine::exe(&cfg.install_dir);
         let status = command(&cfg, &specs, &exe)
             .arg("get-d3d12")
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status()
-            .map_err(|e| format!("could not start the engine: {e}"))?;
+            .map_err(|e| format!("无法启动引擎，{e}"))?;
         if must && (!status.success() || !core.is_file()) {
-            return Err("Windows 10 needs Microsoft's Direct3D 12 runtime beside the engine, and it could not be downloaded. Check the internet connection and try again.".into());
+            return Err("Windows 10 需要在引擎目录安装 Direct3D 12 运行库。下载失败，请检查网络后重试。".into());
         }
     }
 
-    emit_progress(app, "settings", "Applying your settings", String::new(), 0, 0);
+    emit_progress(app, "settings", "正在应用设置", String::new(), 0, 0);
     let _ = game_settings::apply(&cfg.data_dir(), &cfg.options);
 
     let version = engine::version().unwrap_or_default();
@@ -546,7 +546,7 @@ fn steps(app: &AppHandle, shared: &Shared, start_game: bool) -> Result<(), Strin
     let mark = |cfg: &Config| format!("{translator}+{}", created_size(cfg));
     let done = cfg.preloaded.as_deref() == Some(mark(&cfg).as_str()) && !version.is_empty();
     if !done {
-        emit_status(app, "preparing", "Preloading shaders. The first time takes a while.");
+        emit_status(app, "preparing", "正在预加载着色器，首次加载需要一些时间。");
         let mut tries = 0;
         while let Err(e) = preload(app, shared, &cfg, &specs, &game_dir) {
             tries += 1;
@@ -556,13 +556,13 @@ fn steps(app: &AppHandle, shared: &Shared, start_game: bool) -> Result<(), Strin
                 return Err(preload_failed(&cfg, e));
             }
             if tries < PRELOAD_TRIES {
-                emit_status(app, "preparing", &format!("Preloading shaders, picking up where it stopped (try {} of {PRELOAD_TRIES}).", tries + 1));
+                emit_status(app, "preparing", &format!("正在继续预加载着色器（第 {} 次尝试，共 {PRELOAD_TRIES} 次）。", tries + 1));
                 continue;
             }
             if !start_game {
                 return Err(preload_failed(&cfg, e));
             }
-            emit_status(app, "preparing", "Shaders will be prepared while you play.");
+            emit_status(app, "preparing", "着色器将在游戏过程中编译。");
             break;
         }
         cfg = Config::load();
@@ -573,7 +573,7 @@ fn steps(app: &AppHandle, shared: &Shared, start_game: bool) -> Result<(), Strin
     if !start_game {
         return Ok(());
     }
-    emit_progress(app, "game", "Starting the game", String::new(), 0, 0);
+    emit_progress(app, "game", "正在启动游戏", String::new(), 0, 0);
     play(app, shared, &cfg, &specs, &game_dir)?;
     let _ = game_settings::apply(&cfg.data_dir(), &cfg.options);
     Ok(())
@@ -622,9 +622,9 @@ impl Pace {
 
 fn time_left(secs: u64) -> String {
     match secs {
-        0..=89 => "less than 2 minutes left".into(),
-        90..=5399 => format!("about {} minutes left", (secs + 30) / 60),
-        _ => format!("about {} h {:02} min left", secs / 3600, (secs % 3600) / 60),
+        0..=89 => "剩余不到 2 分钟".into(),
+        90..=5399 => format!("约剩 {} 分钟", (secs + 30) / 60),
+        _ => format!("约剩 {} 小时 {:02} 分钟", secs / 3600, (secs % 3600) / 60),
     }
 }
 
@@ -720,8 +720,8 @@ mod tests {
         assert_eq!(p.left(start, 0, 10_000), None);
         assert_eq!(p.left(at(60), 100, 10_000), None);
         assert_eq!(p.left(at(120), 200, 10_000), Some(9800 * 60 / 100));
-        assert_eq!(time_left(900), "about 15 minutes left");
-        assert_eq!(time_left(9000), "about 2 h 30 min left");
+        assert_eq!(time_left(900), "约剩 15 分钟");
+        assert_eq!(time_left(9000), "约剩 2 小时 30 分钟");
     }
 
     #[test]
