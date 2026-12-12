@@ -25,9 +25,16 @@ Copy-Item -LiteralPath .\src-tauri\target\release\leila.exe -Destination .\src-t
 Get-FileHash .\src-tauri\target\release\Leila-zh-CN.exe -Algorithm SHA256
 ```
 
-### 跟进上游版本
+### 更新与发布
 
-本分支没有开启自动同步。先在 GitHub 的 `main` 页面使用 [Sync fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork) 同步原版，再将上游改动合入中文分支。检查新增文案、配置兼容性与引擎版本，重新构建并测试后再替换本地程序。同步源码不会更新电脑上的 EXE。
+本 fork 的默认分支是 `feat/zh-cn`。[GitHub Actions](https://github.com/BYang97/Leila/actions/workflows/leila-zh.yml) 每天北京时间 09:17 检查上游标记为 Latest 的正式版，接受 `v主版本.次版本.修订号`。GitHub 可能延迟执行。公开仓库若连续 60 天没有活动，GitHub 可能停用定时工作流，届时可在 Actions 中重新启用。手动运行时，勾选 `verify_current` 只验证当前版本，取消勾选会立即检查更新。
+
+1. 以 `.github/zh/base.json` 中的版本和提交为基线做三方比较，在本仓库创建 `sync/zh-cn-vX.Y.Z` 到 `feat/zh-cn` 的 PR。不会更新 `main`。同一版本已有 PR 时不会重复创建。关闭 PR 表示跳过该版本，需要继续时请重新打开。
+2. 发生冲突时会创建草稿。按基线文件中的清单逐项解决并清空 `conflicts`，推送到同一个更新分支即可重新验证。涉及上游工作流、Git 属性、子模块或符号链接的改动需要人工检查。上游新增文案也需要审校，自动合并会保留已有译文，无法保证新增界面已翻译。
+3. 核对差异、依赖、启动行为和中文界面，等待 PR 最新提交的 **Leila / zh-CN** 检查成功。只有仓库所有者合并该更新 PR 才表示批准发版。请使用合并提交或压缩合并。未合并、检查未通过或合并版本不匹配时不会发布。
+4. 合并后在独立的 Windows 环境重新编译引擎、执行前端构建和 Rust 测试、打包并核对引擎。发布任务仅取本次构建的程序，上传到 [Releases](https://github.com/BYang97/Leila/releases) 草稿，核对 GitHub 返回的 SHA-256 后公开 `vX.Y.Z-zh-CN`。不覆盖同名标签或已有发布。下载后请对照 `SHA256SUMS.txt`。更新不会自动替换本机程序。
+
+如构建失败，在 Actions 查看失败步骤并修复后重试。如果发现同名草稿，请先核对附件和校验值，避免误发布。上游原有的 `scripts/release.ps1` 指向原作者仓库，不能用于本分支发布。
 
 ---
 

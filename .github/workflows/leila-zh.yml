@@ -1,0 +1,176 @@
+name: Leila 中文版更新
+on:
+  schedule:
+    - cron: '17 1 * * *' # 09:17 Asia/Shanghai
+  workflow_dispatch:
+    inputs:
+      verify_current:
+        description: 只验证当前中文分支，不建 PR、不发布
+        type: boolean
+        default: false
+  push:
+    branches: ['sync/zh-cn-v*']
+  pull_request:
+    branches: [feat/zh-cn]
+    types: [closed]
+
+permissions: {}
+concurrency:
+  group: leila-zh-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.repository == 'BYang97/Leila' && github.ref == 'refs/heads/feat/zh-cn' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.verify_current))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      head: ${{ steps.scan.outputs.head }}
+      state: ${{ steps.scan.outputs.state }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: 检查稳定版并创建更新 PR
+        id: scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/zh/sync.py --apply
+
+  gate:
+    needs: scan
+    if: >-
+      always() && !cancelled() && github.repository == 'BYang97/Leila' &&
+      (needs.scan.outputs.state == 'created' ||
+       (github.event_name == 'workflow_dispatch' && inputs.verify_current && github.ref == 'refs/heads/feat/zh-cn') ||
+       (github.event_name == 'push' && !github.event.deleted) ||
+       (github.event_name == 'pull_request' && github.event.pull_request.merged &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        startsWith(github.head_ref, 'sync/zh-cn-v') &&
+        github.event.pull_request.merged_by.login == 'BYang97'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: read
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      upstream: ${{ steps.check.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.scan.outputs.head || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - run: python3 -B .github/zh/test_sync.py
+      - name: 核对上游、版本、中文界面及合并记录
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then flags+=(--merged); fi
+          python3 -B .github/zh/check.py --online "${flags[@]}"
+
+  build:
+    needs: [scan, gate]
+    if: always() && !cancelled() && needs.gate.result == 'success'
+    runs-on: windows-2025
+    timeout-minutes: 100
+    permissions:
+      contents: read
+    env:
+      CARGO_BUILD_JOBS: '4'
+      RUST_TEST_THREADS: '4'
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '8'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.scan.outputs.head || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: 从源代码构建引擎
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          & .\engine\build.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Engine build failed' }
+      - name: 测试并打包
+        shell: pwsh
+        run: .\.github\zh\build.ps1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: leila-zh-${{ github.run_id }}
+          path: launcher/src-tauri/target/release/leila.exe
+          if-no-files-found: error
+          retention-days: 5
+          overwrite: true
+
+  status:
+    needs: [scan, gate, build]
+    if: always() && github.repository == 'BYang97/Leila' && (needs.scan.outputs.state == 'created' || (github.event_name == 'push' && !github.event.deleted))
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: 把结果标在本次验证的 PR 提交上
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ needs.scan.outputs.head || github.sha }}
+          STATE: ${{ needs.gate.result == 'success' && needs.build.result == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" --method POST \
+            -f context='Leila / zh-CN' -f state="$STATE" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent
+
+  publish:
+    needs: [gate, build]
+    if: >-
+      always() && !cancelled() && github.repository == 'BYang97/Leila' &&
+      github.event_name == 'pull_request' && github.event.pull_request.merged &&
+      github.event.pull_request.merged_by.login == 'BYang97' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == format('sync/zh-cn-{0}', needs.gate.outputs.tag) &&
+      needs.gate.result == 'success' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: leila-zh-${{ github.run_id }}
+          path: candidate
+      - name: 发布合并后验证过的程序和校验文件
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_TAG: ${{ needs.gate.outputs.tag }}
+          SOURCE: ${{ needs.gate.outputs.upstream }}
+        run: |
+          set -euo pipefail
+          [[ "$UPSTREAM_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/branches/feat%2Fzh-cn" --jq .commit.sha)" == "$GITHUB_SHA" ]]
+          [[ "$(gh api "repos/tshadofr/Leila/commits/$UPSTREAM_TAG" --jq .sha)" == "$SOURCE" ]]
+          tag="$UPSTREAM_TAG-zh-CN"
+          [[ -f candidate/leila.exe && ! -L candidate/leila.exe ]]
+          cp candidate/leila.exe Leila-zh-CN.exe
+          sha256sum Leila-zh-CN.exe > SHA256SUMS.txt
+          digest="$(cut -d' ' -f1 SHA256SUMS.txt)"
+          releases="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')"
+          if grep -Fxq "$tag" <<< "$releases"; then echo 'Release already exists, refusing to overwrite'; exit 1; fi
+          tags="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')"
+          if grep -Fxq "refs/tags/$tag" <<< "$tags"; then echo 'Tag already exists'; exit 1; fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "Leila $UPSTREAM_TAG 简体中文版" \
+            --notes "非官方简体中文启动器，基于 tshadofr/Leila@$SOURCE 构建。不含游戏文件。Leila-zh-CN.exe SHA-256 为 $digest。" \
+            Leila-zh-CN.exe SHA256SUMS.txt
+          actual="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name=="Leila-zh-CN.exe") | .digest')"
+          [[ "$actual" == "sha256:$digest" ]]
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
